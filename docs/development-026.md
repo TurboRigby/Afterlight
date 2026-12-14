@@ -257,3 +257,12 @@ Added `engine/include/afterlight/gameplay_systems.h` and `engine/src/gameplay/ga
 - **Attribute modifiers (`af_stat`)**: Base + additive + multiplicative + post-additive modifier stack with clamping and timed buff expiration (`af_stat_tick`).
 - **Multi-charge abilities (`af_ability_set`)**: Cooldown and charge recharge tracker (`af_ability_register`, `af_ability_trigger`, `af_ability_tick`, `af_ability_progress`).
 - **Verification**: New `afterlight.gameplay_systems` CTest suite passes.
+
+## 31. Analytical Two-Bone IK, FABRIK Multi-Bone Chain and Look-At Constraints
+
+Added `engine/include/afterlight/ik.h` and `engine/src/animation/ik.c`:
+
+- **Two-bone IK (`af_ik_solve_two_bone`)**: Exact law-of-cosines solver with pole-vector plane control returning solved mid/end positions and world-space delta quaternions.
+- **FABRIK (`af_ik_solve_fabrik`)**: Multi-bone iterative chain solver preserving exact bone lengths while anchoring the root.
+- **Look-at constraint (`af_ik_look_at_rotation`)**: Angularly clamped aim rotation with blend weight.
+- **Verification**: New `afterlight.ik` CTest suite passes.

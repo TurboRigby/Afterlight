@@ -204,6 +204,7 @@ add_library(afterlight STATIC
     engine/src/animation/animation_events.c
     engine/src/animation/animation_player.c
     engine/src/animation/animation_runtime.c
+    engine/src/animation/ik.c
     engine/src/animation/rig.c
     # Geometry
     engine/src/geometry/cluster.c
