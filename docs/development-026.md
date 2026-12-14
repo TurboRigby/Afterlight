@@ -326,3 +326,11 @@ Added `engine/include/afterlight/quest.h` and `engine/src/scripting/quest.c`:
 - **Quest & objective tracker (`af_quest_log`)**: Supports prerequisite/reward story flags, counted required and optional objectives, auto-completion on required objective satisfaction, and `af_quest_sync_with_scene` integration with `af_story_flags`.
 - **Persistence**: `af_quest_log_save` and `af_quest_log_load` serialize quest states and objective progress cleanly to JSON.
 - **Verification**: New `afterlight.quest` CTest suite passes.
+
+## 39. UTF-8 Localization String Tables, Fallback Chains and Placeholder Formatting
+
+Added `engine/include/afterlight/locale.h` and `engine/src/core/locale.c`:
+
+- **String tables (`af_locale`)**: Dynamic UTF-8 key-value tables with JSON loader (`af_locale_load_json`) and fallback locale chaining (`af_locale_set_fallback`).
+- **Plurals & formatting**: Plural resolution (`<key>.zero`, `<key>.one`, `<key>.other`) via `af_locale_get_plural` and `{0}`–`{7}` positional substitution via `af_locale_format`.
+- **Verification**: New `afterlight.locale` CTest suite passes.
