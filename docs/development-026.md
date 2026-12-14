@@ -275,3 +275,11 @@ Added `engine/include/afterlight/animation_blend.h` and `engine/src/animation/an
 - **Masked & additive blending**: `af_animation_blend_masked`, `af_animation_pose_make_additive`, and `af_animation_pose_apply_additive` supporting translations, scales, quaternions, and morph weights.
 - **1D & 2D blend spaces**: Sorted linear `af_blend_space_1d` and inverse-distance-weighted `af_blend_space_2d` clip blending.
 - **Verification**: New `afterlight.animation_blend` CTest suite passes.
+
+## 33. Deterministic CPU 3D Particle System and Billboard Mesh Builder
+
+Added `engine/include/afterlight/particles.h` and `engine/src/gameplay/particles.c`:
+
+- **Emitter framework (`af_particle_system`)**: Seeded Xoshiro256** pool-based 3D particle simulation supporting Point, Sphere, Cone, and Box emitter shapes, continuous rate and one-shot bursts, gravity, drag, wind scaling, 3D Perlin turbulence, and linear size/color/alpha curves over lifetime.
+- **Billboard mesh generation (`af_particles_build_billboards`)**: Back-to-front depth-sorted camera-facing quads emitted into an `af_mesh_buffer` directly uploadable via `af_engine_upload_mesh` on both Vulkan and Metal.
+- **Verification**: New `afterlight.particles` CTest suite passes.
