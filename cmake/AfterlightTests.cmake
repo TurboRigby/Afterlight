@@ -681,6 +681,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_nav_test afterlight.nav SOURCES tests/gameplay/nav.c)
     afterlight_add_test(afterlight_steering_test afterlight.steering SOURCES tests/gameplay/steering.c)
     afterlight_add_test(afterlight_behavior_tree_test afterlight.behavior_tree SOURCES tests/gameplay/behavior_tree.c)
+    afterlight_add_test(afterlight_trigger_test afterlight.trigger SOURCES tests/physics/trigger.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

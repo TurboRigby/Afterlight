@@ -257,6 +257,7 @@ add_library(afterlight STATIC
     engine/src/physics/physics_water.c
     engine/src/physics/physics_wind.c
     engine/src/physics/triangle_collision.c
+    engine/src/physics/trigger.c
     # Water
     engine/src/water/water.c
     engine/src/water/water_io.c

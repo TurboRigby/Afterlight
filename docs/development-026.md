@@ -197,3 +197,10 @@ Added `engine/include/afterlight/behavior_tree.h` and `engine/src/gameplay/behav
 - **Typed blackboard (`af_blackboard`)**: Stores up to 64 named `bool`, `int64_t`, `float`, `af_vec3`, and `uint64_t` ID values.
 - **Behavior tree (`af_behavior_tree`)**: Composites (`SEQUENCE`, `SELECTOR`, `PARALLEL`), decorators (`INVERTER`, `SUCCEEDER`, `REPEATER`, `COOLDOWN`), `WAIT` timers, and `CONDITION`/`ACTION` leaves with stateful `RUNNING` resumption.
 - **Verification**: New `afterlight.behavior_tree` CTest suite passes.
+
+## 24. Physics Trigger Volume Enter/Stay/Exit Event Tracker
+
+Added `engine/include/afterlight/trigger.h` and `engine/src/physics/trigger.c`:
+
+- **Stateful trigger tracking (`af_trigger_tracker`)**: Diffs per-step capsule/sphere trigger overlaps in `af_scene` and emits `AF_TRIGGER_ENTER`, `AF_TRIGGER_STAY`, and `AF_TRIGGER_EXIT` events with accumulated dwell time, automatic compound-part deduplication, and multi-actor support.
+- **Verification**: New `afterlight.trigger` CTest suite passes.
