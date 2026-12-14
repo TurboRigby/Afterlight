@@ -19,3 +19,12 @@ Added complete `xyzw` quaternion algebra to `engine/include/afterlight/math.h` a
 - **Conversions & orientation**: `af_quat_from_axis_angle`, `af_quat_to_axis_angle`, `af_quat_from_euler` / `af_quat_to_euler` (matching `Rz * Ry * Rx` scene transform order), `af_quat_to_mat4`, `af_quat_from_mat4` (Shepperd's method), `af_quat_look_rotation` (right-handed `-Z` forward), and `af_quat_from_to` (shortest-arc including antiparallel handling).
 - **Interpolation**: `af_quat_nlerp` and `af_quat_slerp` with shortest-hemisphere flip.
 - **Verification**: `afterlight.math` validates rotation round-trips, Euler/matrix equivalence, look rotation, antiparallel shortest-arc, and slerp/nlerp half-angles.
+
+## 3. AABB, Sphere, Plane, Ray and Frustum Geometry Primitives
+
+Added `engine/include/afterlight/bounds.h` and `engine/src/core/bounds.c`:
+
+- **AABBs & Spheres**: `af_aabb` creation from points or center/extents, merge, expand, surface area, closest point, affine transform (`af_aabb_transform`), point/AABB/sphere overlap tests.
+- **Planes & Rays**: `af_plane` signed distance, slab `af_ray_intersect_aabb`, analytic `af_ray_intersect_sphere`, `af_ray_intersect_plane`, and Möller–Trumbore `af_ray_intersect_triangle` with barycentric coordinates.
+- **Frustum culling**: Gribb–Hartmann plane extraction (`af_frustum_from_view_proj`) calibrated for Vulkan/Metal `[0, 1]` depth and Y-flipped clip space, with point, sphere, and AABB culling tests.
+- **Verification**: New `afterlight.bounds` CTest suite passes.

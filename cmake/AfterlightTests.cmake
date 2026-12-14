@@ -665,6 +665,9 @@ if(BUILD_TESTING)
     add_test(NAME afterlight.mcp_server COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/tooling/mcp_server.py"
         --root "${PROJECT_SOURCE_DIR}" --agent "$<TARGET_FILE:afterlight_agent>" --player "$<TARGET_FILE:afterlight_player>")
     set_tests_properties(afterlight.mcp_server PROPERTIES TIMEOUT 120 LABELS "graphics" ENVIRONMENT "VK_LAYER_VALIDATE_SYNC=1;SDL_AUDIO_DRIVER=dummy")
+
+    # 0.26 Core, Geometry, Gameplay, AI, Animation, Audio & Tooling tests
+    afterlight_add_test(afterlight_bounds_test afterlight.bounds SOURCES tests/core/bounds.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

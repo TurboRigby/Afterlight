@@ -178,6 +178,7 @@ endfunction()
 add_library(afterlight STATIC
     ${afterlight_shader_headers}
     # Core
+    engine/src/core/bounds.c
     engine/src/core/camera.c
     engine/src/core/engine.c
     engine/src/core/extension_runtime.c
