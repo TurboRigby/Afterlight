@@ -173,3 +173,11 @@ Expanded `engine/include/afterlight/prefab.h` and `engine/src/scene/prefab.c`:
 - **Spline spawning (`af_prefab_spawn_along_spline`)**: Instantiates prefabs evenly by arc length along any `af_spline` with optional tangent yaw alignment.
 - **Seeded scatter (`af_prefab_spawn_scatter`)**: Deterministically scatters prefabs across a disk with random yaw and uniform scale range.
 - **Verification**: `afterlight.prefab` passes across all single and batch placement helpers.
+
+## 21. Height-Aware Grid and 3D Waypoint Graph A* Pathfinding Engine
+
+Added `engine/include/afterlight/nav.h` and `engine/src/gameplay/nav.c`:
+
+- **Navigation grid (`af_nav_grid`)**: Binary-heap A* on 2D XZ grids with per-cell walkability, traversal cost, Y elevation, diagonal corner-clipping prevention, Bresenham line-of-sight path smoothing, and direct terrain slope baking (`af_nav_grid_bake_landscape`).
+- **3D Waypoint graph (`af_nav_graph`)**: Arbitrary weighted directed/bidirectional waypoint graphs with nearest-node lookup and Euclidean-heuristic A*.
+- **Verification**: New `afterlight.nav` CTest suite passes.

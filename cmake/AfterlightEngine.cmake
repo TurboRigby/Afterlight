@@ -233,6 +233,7 @@ add_library(afterlight STATIC
     engine/src/gameplay/gameplay.c
     engine/src/gameplay/locomotion.c
     engine/src/gameplay/locomotion_player.c
+    engine/src/gameplay/nav.c
     engine/src/gameplay/swim.c
     engine/src/gameplay/third_person.c
     # Physics
