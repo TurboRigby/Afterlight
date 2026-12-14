@@ -213,6 +213,7 @@ add_library(afterlight STATIC
     engine/src/animation/ik.c
     engine/src/animation/rig.c
     # Geometry
+    engine/src/geometry/bvh.c
     engine/src/geometry/cluster.c
     engine/src/geometry/cluster_lod.c
     engine/src/geometry/cluster_stream.c

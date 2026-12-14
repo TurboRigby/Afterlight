@@ -350,3 +350,9 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 - **Procedural patterns**: `af_texgen_checker`, `af_texgen_brick`, `af_texgen_fbm`, `af_texgen_worley`, and `af_texgen_wood`, outputting RGBA8 `af_texture_buffer` buffers directly uploadable via `af_engine_upload_texture`.
 - **Normal & PBR maps**: 3×3 Sobel height-to-normal generator (`af_texgen_height_to_normal`) with optional seamless wrapping, and glTF metallic-roughness channel packing (`af_texgen_pack_metallic_roughness`).
 - **Verification**: New `afterlight.texture_gen` CTest suite passes.
+
+## 42. SAH-Binned 3D BVH Spatial Acceleration Tree
+
+- Added [bvh.h](../engine/include/afterlight/bvh.h) and [bvh.c](../engine/src/geometry/bvh.c) implementing a general-purpose 3D Bounding Volume Hierarchy using a 12-bin Surface Area Heuristic (SAH) splitter with automatic midpoint/median fallback for degenerate distributions.
+- Supports building over arbitrary AABB item lists (`af_bvh_build`) or indexed triangle meshes (`af_bvh_build_mesh`), front-to-back ordered raycasting with `best_t` pruning (`af_bvh_raycast_aabb`, `af_bvh_raycast_mesh`), AABB/sphere/frustum range queries (`af_bvh_query_aabb`, `af_bvh_query_sphere`, `af_bvh_query_frustum`), and tree statistics (`af_bvh_stats`).
+- Added automated test coverage in [bvh.c](../tests/core/bvh.c) (`afterlight.bvh`) verifying 125-item grid queries, frustum culling, and exact agreement between BVH triangle raycasting and brute-force Möller-Trumbore traversal on a procedural UV sphere.
