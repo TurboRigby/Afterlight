@@ -188,6 +188,7 @@ add_library(afterlight STATIC
     engine/src/core/locale.c
     engine/src/core/math.c
     engine/src/core/noise.c
+    engine/src/core/replay.c
     engine/src/core/simulation.c
     engine/src/core/spline.c
     # Assets

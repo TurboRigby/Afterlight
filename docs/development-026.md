@@ -334,3 +334,11 @@ Added `engine/include/afterlight/locale.h` and `engine/src/core/locale.c`:
 - **String tables (`af_locale`)**: Dynamic UTF-8 key-value tables with JSON loader (`af_locale_load_json`) and fallback locale chaining (`af_locale_set_fallback`).
 - **Plurals & formatting**: Plural resolution (`<key>.zero`, `<key>.one`, `<key>.other`) via `af_locale_get_plural` and `{0}`–`{7}` positional substitution via `af_locale_format`.
 - **Verification**: New `afterlight.locale` CTest suite passes.
+
+## 40. Deterministic RLE Input Replay Recorder and Binary Persistence
+
+Added `engine/include/afterlight/replay.h` and `engine/src/core/replay.c`:
+
+- **RLE recording (`af_replay_record`)**: Packs `af_input_sample` key/pressed/button bitmasks, gamepad axes, and mouse deltas, coalescing identical consecutive ticks into compact runs alongside RNG seed and fixed-timestep metadata.
+- **Playback & persistence**: Random-access `af_replay_sample_at`, `af_replay_seek`, `af_replay_next`, and validated binary `.afreplay` serialization (`af_replay_save`, `af_replay_load`).
+- **Verification**: New `afterlight.replay` CTest suite passes.
