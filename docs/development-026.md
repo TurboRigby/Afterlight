@@ -156,3 +156,11 @@ Added `af_landscape_carve_spline` to `engine/include/afterlight/landscape.h` and
 
 - **Spline grading & carving**: Samples a 3D `af_spline` along its arc length, projects terrain vertices onto the nearest XZ segment, blends heights smoothly across `half_width` + `bank_width` using `af_smoothstep` with a configurable `height_offset` (negative for rivers, zero for graded roads), and optionally paints a splat layer along the carved corridor.
 - **Verification**: `afterlight.landscape_erosion` verifies exact bed elevation (`3.0 - 1.5 = 1.5 m`) and splat layer weight assignment along the carved spline.
+
+## 19. Spatial Wind Turbulence and Localized Wind Zones
+
+Expanded `engine/include/afterlight/wind.h` and `engine/src/scene/wind.c`:
+
+- **Downwind-advected turbulence (`af_wind_velocity_at`)**: Adds spatially coherent 3D Perlin gusts along and across the global wind direction.
+- **Localized wind zones (`af_wind_zone`)**: Supports directional, radial (push/pull), vortex, and updraft zones with smooth spherical falloff and optional per-zone turbulence via `af_wind_zone_sample` and combined `af_wind_field_sample`.
+- **Verification**: `afterlight.wind` passes across all existing physics/persistence checks plus spatial turbulence and all four wind zone types.

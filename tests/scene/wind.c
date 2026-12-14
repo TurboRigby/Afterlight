@@ -203,7 +203,40 @@ int main(void) {
     remove("wind.json");
     remove("wind-invalid.json");
     remove("wind-legacy.json");
-    puts("Wind: limits, persistence/legacy/history, gusts, mass, 30/60/144 Hz, "
+
+    /* Spatial wind turbulence and localized wind zones */
+    af_wind turb_w = af_wind_default();
+    turb_w.enabled = true;
+    turb_w.speed = 10.0f;
+    turb_w.gust_strength = 0.5f;
+    af_vec3 w_p1 = af_wind_velocity_at(turb_w, (af_vec3){0, 1, 0}, 1.5);
+    af_vec3 w_p2 = af_wind_velocity_at(turb_w, (af_vec3){17, 1, -9}, 1.5);
+    CHECK(af_vec3_distance(w_p1, w_p2) > 0.01f);
+
+    af_wind_zone zones[3] = {
+        af_wind_zone_default(AF_WIND_ZONE_UPDRAFT),
+        af_wind_zone_default(AF_WIND_ZONE_VORTEX),
+        af_wind_zone_default(AF_WIND_ZONE_RADIAL),
+    };
+    zones[0].position = (af_vec3){0, 0, 0};
+    zones[0].radius = 6.0f;
+    zones[0].strength = 12.0f;
+    zones[1].position = (af_vec3){20, 0, 0};
+    zones[1].radius = 8.0f;
+    zones[1].strength = 10.0f;
+    zones[2].position = (af_vec3){-20, 0, 0};
+    zones[2].radius = 5.0f;
+    zones[2].strength = -6.0f;
+    af_vec3 up_v = af_wind_zone_sample(zones[0], (af_vec3){0, 0, 0}, 0.0);
+    CHECK(fabsf(up_v.y - 12.0f) < 1e-4f);
+    af_vec3 vort_v = af_wind_zone_sample(zones[1], (af_vec3){22, 0, 0}, 0.0);
+    CHECK(fabsf(vort_v.z) > 1.0f && fabsf(vort_v.x) < 1e-4f);
+    af_vec3 rad_v = af_wind_zone_sample(zones[2], (af_vec3){-18, 0, 0}, 0.0);
+    CHECK(rad_v.x < -0.5f); /* Negative strength pulls toward zone center */
+    af_vec3 combined = af_wind_field_sample(turb_w, zones, 3, (af_vec3){0, 0, 0}, 1.0);
+    CHECK(combined.y > 10.0f && combined.x > 1.0f);
+
+    puts("Wind: limits, persistence/legacy/history, gusts, turbulence, wind zones, mass, 30/60/144 Hz, "
          "reversal, shelter, submersion, wake, water waves and partial-exposure "
          "torque passed.");
     return 0;
