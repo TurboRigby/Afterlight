@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include <afterlight/third_person.h>
+#include <afterlight/scene.h>
+#include <float.h>
 #include <math.h>
+#include <string.h>
 static bool finite3(af_vec3 v) {
     return isfinite(v.x) && isfinite(v.y) && isfinite(v.z);
 }
@@ -107,4 +110,103 @@ bool af_third_person_camera(const struct af_scene *scene, af_third_person *p, af
     p->camera_distance = distance;
     *out = camera;
     return true;
+}
+
+bool af_third_person_camera_shoulder(const af_scene *scene, af_third_person *p, af_third_person_config c,
+                                     float shoulder_offset, float fov_offset_rad, float delta, af_query_filter filter,
+                                     af_camera *out) {
+    if (!scene || !p || !out || !af_third_person_config_valid(c) || !af_camera_is_valid(&p->orbit) ||
+        !finite3(p->body.position) || !isfinite(shoulder_offset) || !isfinite(fov_offset_rad) || !isfinite(delta) ||
+        delta < 0.0f || delta > 0.1f)
+        return false;
+    af_vec3 pivot = p->body.position;
+    pivot.y += c.camera_height;
+    af_vec3 right = af_camera_right(&p->orbit);
+    filter.include_triggers = false;
+
+    /* Sweep lateral shoulder offset first so the pivot stays out of adjacent walls. */
+    af_vec3 lateral = af_vec3_scale(right, shoulder_offset);
+    if (af_vec3_length(lateral) > 1e-4f) {
+        af_collision_hit side_hit = {0};
+        if (af_scene_sweep_capsule(scene, pivot, c.camera_radius, 0.0f, lateral, 0.01f, filter, &side_hit))
+            lateral = af_vec3_scale(lateral, fmaxf(0.0f, side_hit.fraction - 0.02f));
+    }
+    af_vec3 target = af_vec3_add(pivot, lateral);
+    af_vec3 forward = af_camera_forward(&p->orbit);
+    af_vec3 boom = af_vec3_scale(forward, -c.camera_distance);
+    float allowed = c.camera_distance;
+    af_collision_hit hit = {0};
+    if (af_scene_sweep_capsule(scene, target, c.camera_radius, 0.0f, boom, 0.01f, filter, &hit))
+        allowed = fmaxf(0.0f, c.camera_distance * hit.fraction - 0.01f);
+
+    float distance = fminf(c.camera_distance, fmaxf(0.0f, p->camera_distance));
+    if (allowed < distance)
+        distance = allowed;
+    else
+        distance =
+            fminf(allowed, distance + (c.camera_distance - distance) * (1.0f - expf(-c.camera_recovery * delta)));
+    if (allowed >= c.camera_min_distance)
+        distance = fmaxf(c.camera_min_distance, distance);
+
+    af_camera camera = p->orbit;
+    camera.position = af_vec3_sub(target, af_vec3_scale(forward, distance));
+    camera.vertical_fov = af_clamp(camera.vertical_fov + fov_offset_rad, af_deg_to_rad(20.0f), af_deg_to_rad(130.0f));
+    if (!af_camera_is_valid(&camera))
+        return false;
+    p->camera_distance = distance;
+    *out = camera;
+    return true;
+}
+
+bool af_third_person_lock_on(af_third_person *p, af_vec3 target_world, float camera_height, float track_speed,
+                             float delta) {
+    if (!p || !af_camera_is_valid(&p->orbit) || !finite3(target_world) || !isfinite(camera_height) ||
+        !isfinite(track_speed) || track_speed <= 0.0f || !isfinite(delta) || delta < 0.0f)
+        return false;
+    af_vec3 eye = p->body.position;
+    eye.y += camera_height;
+    af_vec3 dir = af_vec3_normalize(af_vec3_sub(target_world, eye));
+    if (af_vec3_length_sq(dir) == 0.0f)
+        return false;
+    float desired_yaw = atan2f(dir.z, dir.x);
+    float desired_pitch = af_clamp(asinf(af_clamp(dir.y, -1.0f, 1.0f)), -AF_PI * 0.35f, AF_PI * 0.35f);
+    float alpha = 1.0f - expf(-track_speed * delta);
+    float dyaw = af_wrap_angle(desired_yaw - p->orbit.yaw) * alpha;
+    float dpitch = (desired_pitch - p->orbit.pitch) * alpha;
+    af_camera_rotate(&p->orbit, dyaw, dpitch);
+    return true;
+}
+
+uint64_t af_third_person_pick_lock_target(const af_scene *scene, const af_third_person *p, const char *tag,
+                                          float max_distance, float max_half_angle_rad) {
+    if (!scene || !p || !tag || !tag[0] || !af_camera_is_valid(&p->orbit) || !isfinite(max_distance) ||
+        max_distance <= 0.0f || !isfinite(max_half_angle_rad) || max_half_angle_rad <= 0.0f)
+        return AF_OBJECT_NONE;
+    af_vec3 fwd = af_camera_forward(&p->orbit);
+    float min_cos = cosf(max_half_angle_rad);
+    float best_score = FLT_MAX;
+    uint64_t best_id = AF_OBJECT_NONE;
+    size_t count = af_scene_object_count(scene);
+    for (size_t i = 0; i < count; ++i) {
+        const af_scene_object *o = af_scene_object_at(scene, i);
+        if (!o->visible || strcmp(o->tag, tag) != 0)
+            continue;
+        af_vec3 pos = {0};
+        if (!af_scene_world_position(scene, o->id, &pos))
+            continue;
+        af_vec3 to = af_vec3_sub(pos, p->body.position);
+        float dist = af_vec3_length(to);
+        if (dist < 1e-4f || dist > max_distance)
+            continue;
+        float cos_a = af_vec3_dot(fwd, af_vec3_scale(to, 1.0f / dist));
+        if (cos_a < min_cos)
+            continue;
+        /* Favor centered and nearby targets. */
+        float score = dist * (2.0f - cos_a);
+        if (score < best_score) {
+            best_score = score;
+            best_id = o->id;
+        }
+    }
+    return best_id;
 }

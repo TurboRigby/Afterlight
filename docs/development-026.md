@@ -239,3 +239,12 @@ Expanded `engine/include/afterlight/character.h` and `engine/src/gameplay/charac
 - **Ledge detection (`af_character_detect_ledge`)**: Combines chest-height wall raycast, top-surface downward probe, slope check, and standing headroom overlap to return exact mantle landing coordinates (`af_ledge_hit`).
 - **Collision-safe dash (`af_character_dash`)**: Sweeps an upright capsule along a horizontal dash vector and stops cleanly against walls without tunneling.
 - **Verification**: New `afterlight.character_moves` CTest suite passes.
+
+## 29. Third-Person Over-the-Shoulder Camera and Lock-On Targeting
+
+Expanded `engine/include/afterlight/third_person.h` and `engine/src/gameplay/third_person.c`:
+
+- **Over-the-shoulder camera (`af_third_person_camera_shoulder`)**: Sweeps lateral shoulder offset and boom clearance independently against scene geometry, plus clamped sprint/aim FOV kick.
+- **Lock-on tracking (`af_third_person_lock_on`)**: Smoothly damps orbit yaw and pitch toward a target world position.
+- **Cone target picker (`af_third_person_pick_lock_target`)**: Selects the best tagged visible object inside the camera's forward cone weighted by angle and distance.
+- **Verification**: `afterlight.third_person` passes.

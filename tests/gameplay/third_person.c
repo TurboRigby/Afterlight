@@ -84,8 +84,23 @@ int main(void) {
     }
     CHECK(af_vec3_length(af_vec3_sub(results[0].body.position, results[1].body.position)) < .0001f &&
           fabsf(results[0].facing - results[1].facing) < .0001f);
+
+    /* Over-the-shoulder offset, FOV kick & lock-on target selection + tracking */
+    af_object_id enemy = af_scene_add_object(s, "Enemy", "cube");
+    af_transform et = af_transform_identity();
+    et.position = (af_vec3){2.0f, 1.0f, -8.0f};
+    CHECK(af_scene_set_object_transform(s, enemy, et) && af_scene_set_object_tag(s, enemy, "enemy"));
+    p = af_third_person_default((af_vec3){0, 0.9f, 0});
+    CHECK(af_third_person_pick_lock_target(s, &p, "enemy", 20.0f, af_deg_to_rad(45.0f)) == enemy);
+    for (int i = 0; i < 60; ++i)
+        CHECK(af_third_person_lock_on(&p, et.position, config.camera_height, 10.0f, 1.0f / 60.0f));
+    af_vec3 to_enemy = af_vec3_normalize(af_vec3_sub(et.position, (af_vec3){0, 0.9f + config.camera_height, 0}));
+    CHECK(af_vec3_dot(af_camera_forward(&p.orbit), to_enemy) > 0.99f);
+    af_camera sh_cam = {0};
+    CHECK(af_third_person_camera_shoulder(s, &p, config, 0.6f, 0.1f, 1.0f / 60.0f, filter, &sh_cam));
+    CHECK(sh_cam.vertical_fov > p.orbit.vertical_fov + 0.05f);
+
     af_scene_destroy(s);
-    puts("Third person: camera-relative normalized walk/run, jump, collision boom, trigger filtering, recovery and "
-         "invalid-state isolation passed.");
+    puts("Third person: movement, collision boom, over-the-shoulder, lock-on and recovery passed.");
     return 0;
 }

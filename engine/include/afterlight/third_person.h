@@ -31,4 +31,14 @@ bool af_third_person_step_root_motion(const struct af_scene *, af_third_person *
                                       af_third_person_input, af_vec3 local_delta, float delta, af_query_filter);
 bool af_third_person_camera(const struct af_scene *scene, af_third_person *player, af_third_person_config config,
                             float delta, af_query_filter filter, af_camera *camera);
+/* Over-the-shoulder camera with lateral sweep clearance and optional FOV kick (radians). */
+bool af_third_person_camera_shoulder(const struct af_scene *scene, af_third_person *player,
+                                     af_third_person_config config, float shoulder_offset, float fov_offset_rad,
+                                     float delta, af_query_filter filter, af_camera *camera);
+/* Smoothly tracks orbit yaw/pitch toward a world-space lock-on point. */
+bool af_third_person_lock_on(af_third_person *player, af_vec3 target_world, float camera_height, float track_speed,
+                             float delta);
+/* Selects the best object matching tag inside the camera forward cone (0 if none). */
+uint64_t af_third_person_pick_lock_target(const struct af_scene *scene, const af_third_person *player, const char *tag,
+                                          float max_distance, float max_half_angle_rad);
 #endif
