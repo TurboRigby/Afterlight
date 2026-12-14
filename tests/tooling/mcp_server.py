@@ -429,6 +429,14 @@ def main() -> int:
             client.call_tool("scene_undo", {"scene_path": scene_path})
             assert client.call_tool("scene_inspect", {"scene_path": scene_path})[0]["object_count"] == before_count
 
+            # Exercise 0.26 MCP tools: scene_audit, atmosphere_set, and terrain_erode.
+            audit_res, _ = client.call_tool("scene_audit", {"scene_path": scene_path})
+            assert "summary" in audit_res and "issues" in audit_res
+            atmo_res, _ = client.call_tool("atmosphere_set", {"scene_path": scene_path, "preset": "golden_hour"})
+            assert atmo_res["sun_intensity"] > 0.0
+            erode_res, _ = client.call_tool("terrain_erode", {"scene_path": scene_path, "mode": "thermal", "iterations": 5})
+            assert erode_res["mode"] == "thermal"
+
             # Build C game module, validate project, and run game!
             build_ok, _ = client.call_tool("project_build_module", {"project_dir": str(proj_dir)})
             assert build_ok["ok"] is True and build_ok["module_exists"] is True

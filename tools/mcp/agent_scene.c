@@ -2149,6 +2149,200 @@ static cJSON *cmd_scene_raycast(const cJSON *args) {
     return af_agent_ok(data);
 }
 
+static const char *audit_severity_name(af_audit_severity sev) {
+    switch (sev) {
+        case AF_AUDIT_ERROR: return "error";
+        case AF_AUDIT_WARNING: return "warning";
+        default: return "info";
+    }
+}
+
+static cJSON *cmd_scene_audit(const cJSON *args) {
+    const char *path = af_agent_str(args, "scene_path", NULL);
+    if (!path)
+        return af_agent_err("scene_audit requires 'scene_path'.");
+    bool check_meshes = af_agent_bool(args, "check_mesh_assets", false);
+    bool prune_unused = af_agent_bool(args, "prune_unused", false);
+
+    af_scene_error serr = {0};
+    af_scene *scene = af_scene_load(path, &serr);
+    if (!scene)
+        return af_agent_err(serr.message[0] ? serr.message : "Failed to load scene.");
+
+    af_scene_audit_issue issues[256];
+    af_scene_audit_summary summary = {0};
+    size_t total = af_scene_audit(scene, check_meshes, issues, 256U, &summary);
+    size_t written = total < 256U ? total : 256U;
+
+    size_t pruned = 0U;
+    if (prune_unused && summary.unused_assets > 0U) {
+        pruned = af_scene_prune_unused_assets(scene);
+        cJSON *err = NULL;
+        if (!save_scene_or_err(scene, path, &err)) {
+            af_scene_destroy(scene);
+            return err;
+        }
+    }
+
+    cJSON *data = cJSON_CreateObject();
+    cJSON *sum = cJSON_AddObjectToObject(data, "summary");
+    cJSON_AddNumberToObject(sum, "total_issues", (double)summary.total_issues);
+    cJSON_AddNumberToObject(sum, "errors", (double)summary.errors);
+    cJSON_AddNumberToObject(sum, "warnings", (double)summary.warnings);
+    cJSON_AddNumberToObject(sum, "unused_assets", (double)summary.unused_assets);
+    cJSON_AddNumberToObject(data, "pruned_assets", (double)pruned);
+
+    cJSON *arr = cJSON_AddArrayToObject(data, "issues");
+    for (size_t i = 0U; i < written; ++i) {
+        cJSON *it = cJSON_CreateObject();
+        cJSON_AddStringToObject(it, "severity", audit_severity_name(issues[i].severity));
+        cJSON_AddNumberToObject(it, "code", (double)issues[i].code);
+        if (issues[i].object_id != AF_OBJECT_NONE)
+            cJSON_AddItemToObject(it, "object_id", af_agent_json_id(issues[i].object_id));
+        if (issues[i].asset_name[0])
+            cJSON_AddStringToObject(it, "asset_name", issues[i].asset_name);
+        cJSON_AddStringToObject(it, "message", issues[i].message);
+        cJSON_AddItemToArray(arr, it);
+    }
+
+    af_scene_destroy(scene);
+    return af_agent_ok(data);
+}
+
+static bool parse_atmosphere_preset(const char *name, af_atmosphere_preset_id *out) {
+    if (!name || !out)
+        return false;
+    if (!strcmp(name, "dawn")) { *out = AF_ATMO_DAWN; return true; }
+    if (!strcmp(name, "morning")) { *out = AF_ATMO_MORNING; return true; }
+    if (!strcmp(name, "noon")) { *out = AF_ATMO_NOON; return true; }
+    if (!strcmp(name, "golden_hour")) { *out = AF_ATMO_GOLDEN_HOUR; return true; }
+    if (!strcmp(name, "dusk")) { *out = AF_ATMO_DUSK; return true; }
+    if (!strcmp(name, "night")) { *out = AF_ATMO_NIGHT; return true; }
+    if (!strcmp(name, "overcast")) { *out = AF_ATMO_OVERCAST; return true; }
+    return false;
+}
+
+static cJSON *cmd_atmosphere_set(const cJSON *args) {
+    const char *path = af_agent_str(args, "scene_path", NULL);
+    if (!path)
+        return af_agent_err("atmosphere_set requires 'scene_path'.");
+
+    af_atmosphere_state state;
+    const char *preset_name = af_agent_str(args, "preset", NULL);
+    if (preset_name && preset_name[0]) {
+        af_atmosphere_preset_id pid = AF_ATMO_NOON;
+        if (!parse_atmosphere_preset(preset_name, &pid))
+            return af_agent_err("Unknown atmosphere preset (use dawn, morning, noon, golden_hour, dusk, night, overcast).");
+        state = af_atmosphere_preset(pid);
+    } else {
+        af_time_of_day tod = af_time_of_day_default();
+        if (af_agent_has(args, "hour"))
+            tod.hour = af_agent_f32(args, "hour", tod.hour);
+        if (af_agent_has(args, "latitude_deg"))
+            tod.latitude_deg = af_agent_f32(args, "latitude_deg", tod.latitude_deg);
+        if (af_agent_has(args, "azimuth_deg"))
+            tod.azimuth_deg = af_agent_f32(args, "azimuth_deg", tod.azimuth_deg);
+        if (af_agent_has(args, "cloudiness"))
+            tod.cloudiness = af_agent_f32(args, "cloudiness", tod.cloudiness);
+        state = af_atmosphere_evaluate(tod);
+    }
+
+    af_scene_error serr = {0};
+    af_scene *scene = af_scene_load(path, &serr);
+    if (!scene)
+        return af_agent_err(serr.message[0] ? serr.message : "Failed to load scene.");
+
+    if (!af_atmosphere_apply_to_scene(scene, &state)) {
+        af_scene_destroy(scene);
+        return af_agent_err("Failed to apply atmosphere state to scene.");
+    }
+
+    cJSON *err = NULL;
+    if (!save_scene_or_err(scene, path, &err)) {
+        af_scene_destroy(scene);
+        return err;
+    }
+
+    cJSON *data = cJSON_CreateObject();
+    cJSON_AddItemToObject(data, "sun_direction", af_agent_json_vec3(state.sun_direction));
+    cJSON_AddItemToObject(data, "sun_color", af_agent_json_vec3(state.sun_color));
+    cJSON_AddNumberToObject(data, "sun_intensity", state.sun_intensity);
+    cJSON_AddNumberToObject(data, "ambient_intensity", state.ambient_intensity);
+    cJSON_AddItemToObject(data, "zenith_color", af_agent_json_vec3(state.zenith_color));
+    cJSON_AddItemToObject(data, "horizon_color", af_agent_json_vec3(state.horizon_color));
+    cJSON_AddNumberToObject(data, "environment_profile", (double)state.environment_profile);
+    cJSON_AddNumberToObject(data, "exposure_stops", state.exposure_stops);
+    af_scene_destroy(scene);
+    return af_agent_ok(data);
+}
+
+static cJSON *cmd_terrain_erode(const cJSON *args) {
+    const char *path = af_agent_str(args, "scene_path", NULL);
+    const char *mode = af_agent_str(args, "mode", NULL);
+    if (!path || !mode)
+        return af_agent_err("terrain_erode requires 'scene_path' and 'mode' (fbm, thermal, hydraulic, terrace).");
+
+    af_scene_error serr = {0};
+    af_scene *scene = af_scene_load(path, &serr);
+    if (!scene)
+        return af_agent_err(serr.message[0] ? serr.message : "Failed to load scene.");
+
+    af_landscape *ls = af_scene_get_landscape_mut(scene);
+    if (!ls || !ls->enabled) {
+        af_scene_destroy(scene);
+        return af_agent_err("Scene has no enabled terrain.");
+    }
+
+    bool ok = false;
+    if (!strcmp(mode, "fbm")) {
+        float freq = af_agent_f32(args, "frequency", 0.04f);
+        float amp = af_agent_f32(args, "amplitude", 6.0f);
+        int octaves = af_agent_i32(args, "octaves", 5);
+        float lac = af_agent_f32(args, "lacunarity", 2.0f);
+        float gain = af_agent_f32(args, "gain", 0.5f);
+        bool ridged = af_agent_bool(args, "ridged", false);
+        uint32_t seed = af_agent_u32(args, "seed", 42U);
+        ok = af_landscape_generate_fbm(ls, freq, amp, octaves, lac, gain, ridged, seed);
+    } else if (!strcmp(mode, "thermal")) {
+        uint32_t iters = af_agent_u32(args, "iterations", 25U);
+        float talus_deg = af_agent_f32(args, "talus_angle_deg", 35.0f);
+        float rate = af_agent_f32(args, "rate", 0.35f);
+        ok = af_landscape_erode_thermal(ls, iters, talus_deg * 0.01745329252f, rate);
+    } else if (!strcmp(mode, "hydraulic")) {
+        uint32_t droplets = af_agent_u32(args, "droplets", 2000U);
+        float erode = af_agent_f32(args, "erosion_rate", 0.3f);
+        float deposit = af_agent_f32(args, "deposition_rate", 0.3f);
+        float evap = af_agent_f32(args, "evaporation", 0.02f);
+        uint32_t seed = af_agent_u32(args, "seed", 42U);
+        ok = af_landscape_erode_hydraulic(ls, droplets, erode, deposit, evap, seed);
+    } else if (!strcmp(mode, "terrace")) {
+        float step_h = af_agent_f32(args, "step_height", 1.5f);
+        float sharp = af_agent_f32(args, "sharpness", 0.65f);
+        ok = af_landscape_terrace(ls, step_h, sharp);
+    } else {
+        af_scene_destroy(scene);
+        return af_agent_err("Unknown terrain_erode mode (use fbm, thermal, hydraulic, terrace).");
+    }
+
+    if (!ok) {
+        af_scene_destroy(scene);
+        return af_agent_err("Terrain erosion operation failed.");
+    }
+
+    cJSON *err = NULL;
+    if (!save_scene_or_err(scene, path, &err)) {
+        af_scene_destroy(scene);
+        return err;
+    }
+
+    cJSON *data = cJSON_CreateObject();
+    cJSON_AddStringToObject(data, "mode", mode);
+    cJSON_AddNumberToObject(data, "chunks_x", (double)ls->chunk_count_x);
+    cJSON_AddNumberToObject(data, "chunks_z", (double)ls->chunk_count_z);
+    af_scene_destroy(scene);
+    return af_agent_ok(data);
+}
+
 cJSON *af_agent_dispatch_scene(const char *cmd, const cJSON *args) {
     if (!args || !cJSON_IsObject(args))
         return af_agent_err("Command requires an 'args' JSON object.");
@@ -2156,6 +2350,12 @@ cJSON *af_agent_dispatch_scene(const char *cmd, const cJSON *args) {
         return cmd_scene_create(args);
     if (!strcmp(cmd, "scene_inspect"))
         return cmd_scene_inspect(args);
+    if (!strcmp(cmd, "scene_audit"))
+        return cmd_scene_audit(args);
+    if (!strcmp(cmd, "atmosphere_set"))
+        return cmd_atmosphere_set(args);
+    if (!strcmp(cmd, "terrain_erode"))
+        return cmd_terrain_erode(args);
     if (!strcmp(cmd, "object_create"))
         return cmd_object_create(args);
     if (!strcmp(cmd, "object_update"))

@@ -8,11 +8,13 @@
 #define AF_MCP_AGENT_INTERNAL_H
 
 #include <afterlight/afterlight.h>
+#include <afterlight/atmosphere.h>
 #include <afterlight/compound.h>
 #include <afterlight/joint.h>
 #include <afterlight/landscape.h>
 #include <afterlight/model.h>
 #include <afterlight/project.h>
+#include <afterlight/scene_audit.h>
 #include <afterlight/water.h>
 #include <cJSON.h>
 

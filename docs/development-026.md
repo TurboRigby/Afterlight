@@ -389,3 +389,11 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
   - `af_arena`: pointer-stable chained linear scratch arena supporting arbitrary power-of-two alignment (`af_arena_alloc_aligned`, `af_arena_calloc_aligned`), `af_arena_strdup`, scoped checkpoints (`af_arena_mark`/`af_arena_rewind`), warm block reuse, and `af_arena_reset`.
   - `af_handle_pool`: O(1) auto-growing ABA-safe generational handle allocator (`af_handle` index + non-zero generation counter) with double-free rejection and full invalidation on `af_handle_pool_clear`.
 - Added automated test coverage in [arena.c](../tests/core/arena.c) (`afterlight.arena`) validating 64-byte alignment, pointer stability across block growth, checkpoint rewind with warm reuse, and ABA generation safety on recycled handle slots.
+
+## 49. Native `afterlight_agent` & MCP Tools for Scene Audit, Atmosphere & Terrain Erosion
+
+- Extended the native C17 MCP helper ([agent_internal.h](../tools/mcp/agent_internal.h), [agent_scene.c](../tools/mcp/agent_scene.c)) and Python MCP server ([afterlight_mcp.py](../tools/mcp/afterlight_mcp.py)) with three new 0.26 authoring tools wired into undo snapshotting:
+  - `scene_audit`: runs `af_scene_audit` with structured issue/summary reporting and optional `prune_unused` cleanup via `af_scene_prune_unused_assets`.
+  - `atmosphere_set`: applies any of the 7 sky/sun/exposure presets (`dawn`, `morning`, `noon`, `golden_hour`, `dusk`, `night`, `overcast`) or continuous solar time-of-day (`hour`, `latitude_deg`, `azimuth_deg`, `cloudiness`) directly to a scene.
+  - `terrain_erode`: invokes `af_landscape_generate_fbm`, `af_landscape_erode_thermal`, `af_landscape_erode_hydraulic`, or `af_landscape_terrace` on a scene's landscape heightfield.
+- Extended [mcp_server.py](../tests/tooling/mcp_server.py) (`afterlight.mcp_server`) to exercise `scene_audit`, `atmosphere_set`, and `terrain_erode` end-to-end through the MCP protocol.
