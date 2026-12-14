@@ -88,3 +88,11 @@ Expanded `engine/include/afterlight/input.h` and `engine/src/core/input.c`:
 - **Coyote timer (`af_coyote_timer`)**: Tracks post-ledge grounded grace periods (`af_coyote_timer_init`, `af_coyote_timer_update`, `af_coyote_timer_active`, `af_coyote_timer_consume`).
 - **Double-tap & chords**: Stateful `af_double_tap` detector, `af_input_chord_pressed`, and `af_input_action_pressed`.
 - **Verification**: `afterlight.input` passes across all new timing windows, expiration, consumption, and chord scenarios.
+
+## 11. Scene Object Tags, Name/Tag/Children Queries and World Position Helpers
+
+Expanded `engine/include/afterlight/scene.h`, `engine/src/scene/scene.c`, and `engine/src/scene/scene_io.c`:
+
+- **Object tags**: Added optional 32-byte `tag` field on `af_scene_object` with `af_scene_set_object_tag` and backward-compatible optional `"tag"` persistence in v30 scene JSON (omitted when empty).
+- **Scene queries**: Added `af_scene_find_by_name`, `af_scene_find_by_tag`, `af_scene_find_children`, and `af_scene_world_position`.
+- **Verification**: `afterlight.scene_queries` and `afterlight.scene_io` both pass.

@@ -356,7 +356,8 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
         "local_lights", "joints",  "next_joint", "collider_parts", "next_part", "water", "wind",    "landscape", "blueprints"};
     static const char *const object_fields[] = {"id",       "name",      "mesh",     "visible", "position",
                                                 "rotation", "scale",     "material", "parent",  "collider",
-                                                "gameplay", "animation", "model",    "rig",     "body"};
+                                                "gameplay", "animation", "model",    "rig",     "body",
+                                                "tag"};
     const cJSON *format = cJSON_GetObjectItemCaseSensitive(root, "format");
     const cJSON *version = cJSON_GetObjectItemCaseSensitive(root, "version");
     const cJSON *objects = cJSON_GetObjectItemCaseSensitive(root, "objects");
@@ -421,14 +422,16 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
         object->rig = af_character_rig_default();
         object->body = af_rigid_body_default();
         const cJSON *visible = cJSON_GetObjectItemCaseSensitive(item, "visible");
+        bool has_tag = version->valuedouble >= 30 && cJSON_GetObjectItemCaseSensitive(item, "tag") != NULL;
         if (!exact_fields(item, object_fields,
-                          version->valuedouble == 1
-                              ? 7
-                              : (version->valuedouble >= 13   ? 15
-                                 : version->valuedouble >= 11 ? 14
-                                 : version->valuedouble >= 10 ? 13
-                                 : version->valuedouble >= 6  ? 11
-                                                              : (version->valuedouble >= 5 ? 10 : 9))) ||
+                          has_tag                        ? 16
+                          : version->valuedouble == 1    ? 7
+                          : version->valuedouble >= 13   ? 15
+                          : version->valuedouble >= 11   ? 14
+                          : version->valuedouble >= 10   ? 13
+                          : version->valuedouble >= 6    ? 11
+                          : version->valuedouble >= 5    ? 10
+                                                         : 9) ||
             !read_id(cJSON_GetObjectItemCaseSensitive(item, "id"), &object->id) || object->id == AF_OBJECT_NONE ||
             (next_id != AF_OBJECT_NONE && object->id >= next_id) || !cJSON_IsBool(visible) ||
             !read_name(cJSON_GetObjectItemCaseSensitive(item, "name"), object->name, sizeof(object->name)) ||
@@ -439,6 +442,14 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
             set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid object at index %zu (ID, name, visibility, or transform).",
                       scene->count);
             goto fail;
+        }
+        if (has_tag) {
+            const cJSON *tg = cJSON_GetObjectItemCaseSensitive(item, "tag");
+            if (!cJSON_IsString(tg) || strlen(tg->valuestring) >= sizeof(object->tag)) {
+                set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid object tag.");
+                goto fail;
+            }
+            memcpy(object->tag, tg->valuestring, strlen(tg->valuestring) + 1);
         }
         if (version->valuedouble >= 13 && !read_body(cJSON_GetObjectItemCaseSensitive(item, "body"), &object->body)) {
             set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid rigid body.");
@@ -1872,7 +1883,8 @@ static char *encode_scene(const af_scene *scene, const char *scene_path) {
             !cJSON_AddBoolToObject(object, "visible", source->visible) ||
             !add_vector(object, "position", source->transform.position) ||
             !add_vector(object, "rotation", source->transform.rotation) ||
-            !add_vector(object, "scale", source->transform.scale))
+            !add_vector(object, "scale", source->transform.scale) ||
+            (source->tag[0] && !cJSON_AddStringToObject(object, "tag", source->tag)))
             goto fail;
     }
     char *text = cJSON_Print(root);

@@ -813,3 +813,65 @@ bool af_scene_remove_landscape(af_scene *scene) {
     scene->landscape = NULL;
     return true;
 }
+
+bool af_scene_set_object_tag(af_scene *scene, af_object_id id, const char *tag) {
+    af_scene_object *object = find_object(scene, id);
+    if (!object)
+        return false;
+    if (!tag || !tag[0]) {
+        object->tag[0] = '\0';
+        return true;
+    }
+    size_t len = strlen(tag);
+    if (len >= AF_OBJECT_TAG_CAPACITY)
+        return false;
+    memcpy(object->tag, tag, len + 1);
+    return true;
+}
+
+bool af_scene_world_position(const af_scene *scene, af_object_id id, af_vec3 *out) {
+    if (!out)
+        return false;
+    af_mat4 m;
+    if (!af_scene_world_matrix(scene, id, &m))
+        return false;
+    *out = (af_vec3){m.elements[12], m.elements[13], m.elements[14]};
+    return true;
+}
+
+af_object_id af_scene_find_by_name(const af_scene *scene, const char *name) {
+    if (!scene || !name || !name[0])
+        return AF_OBJECT_NONE;
+    for (size_t i = 0; i < scene->count; ++i)
+        if (strcmp(scene->objects[i].name, name) == 0)
+            return scene->objects[i].id;
+    return AF_OBJECT_NONE;
+}
+
+size_t af_scene_find_by_tag(const af_scene *scene, const char *tag, af_object_id *out, size_t capacity) {
+    if (!scene || !tag || !tag[0])
+        return 0u;
+    size_t found = 0u;
+    for (size_t i = 0; i < scene->count; ++i) {
+        if (strcmp(scene->objects[i].tag, tag) == 0) {
+            if (out && found < capacity)
+                out[found] = scene->objects[i].id;
+            found++;
+        }
+    }
+    return found;
+}
+
+size_t af_scene_find_children(const af_scene *scene, af_object_id parent, af_object_id *out, size_t capacity) {
+    if (!scene)
+        return 0u;
+    size_t found = 0u;
+    for (size_t i = 0; i < scene->count; ++i) {
+        if (scene->objects[i].parent == parent) {
+            if (out && found < capacity)
+                out[found] = scene->objects[i].id;
+            found++;
+        }
+    }
+    return found;
+}

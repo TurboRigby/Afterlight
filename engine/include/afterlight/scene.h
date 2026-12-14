@@ -21,6 +21,7 @@
 #include <afterlight/wind.h>
 
 #define AF_OBJECT_NAME_CAPACITY 64
+#define AF_OBJECT_TAG_CAPACITY 32
 #define AF_OBJECT_NONE UINT64_C(0)
 
 typedef uint64_t af_object_id;
@@ -53,6 +54,7 @@ typedef struct af_scene_object {
     af_model_binding model;
     af_character_rig rig;
     af_rigid_body body;
+    char tag[AF_OBJECT_TAG_CAPACITY]; /* Optional gameplay/query tag; empty means untagged. */
 } af_scene_object;
 
 /* CPU-only scene data; no engine, window, or game callbacks required. IDs are
@@ -71,6 +73,7 @@ size_t af_scene_object_count(const af_scene *scene);
 const af_scene_object *af_scene_get_object(const af_scene *scene, af_object_id id);
 const af_scene_object *af_scene_object_at(const af_scene *scene, size_t index);
 bool af_scene_set_object_name(af_scene *scene, af_object_id id, const char *name);
+bool af_scene_set_object_tag(af_scene *scene, af_object_id id, const char *tag);
 bool af_scene_set_object_mesh(af_scene *scene, af_object_id id, const char *mesh);
 bool af_scene_set_object_transform(af_scene *scene, af_object_id id, af_transform transform);
 bool af_scene_set_object_animation(af_scene *scene, af_object_id id, af_animation_component component);
@@ -83,9 +86,15 @@ bool af_scene_set_object_visible(af_scene *scene, af_object_id id, bool visible)
 bool af_scene_set_parent(af_scene *scene, af_object_id child, af_object_id parent);
 bool af_scene_is_descendant(const af_scene *scene, af_object_id object, af_object_id ancestor);
 bool af_scene_world_matrix(const af_scene *scene, af_object_id id, af_mat4 *out);
+bool af_scene_world_position(const af_scene *scene, af_object_id id, af_vec3 *out);
 bool af_scene_interpolated_world_matrix(const af_scene *scene, const af_scene *previous, af_object_id id, float alpha,
                                         af_mat4 *out);
 bool af_scene_object_visible(const af_scene *scene, af_object_id id);
+
+/* Scene lookup and hierarchy traversal queries. Total matches are returned even if capacity is smaller. */
+af_object_id af_scene_find_by_name(const af_scene *scene, const char *name);
+size_t af_scene_find_by_tag(const af_scene *scene, const char *tag, af_object_id *out, size_t capacity);
+size_t af_scene_find_children(const af_scene *scene, af_object_id parent, af_object_id *out, size_t capacity);
 
 bool af_scene_set_object_gameplay(af_scene *scene, af_object_id id, af_gameplay_component component);
 bool af_scene_game_camera(const af_scene *scene, af_camera *out);
