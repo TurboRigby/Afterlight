@@ -266,3 +266,12 @@ Added `engine/include/afterlight/ik.h` and `engine/src/animation/ik.c`:
 - **FABRIK (`af_ik_solve_fabrik`)**: Multi-bone iterative chain solver preserving exact bone lengths while anchoring the root.
 - **Look-at constraint (`af_ik_look_at_rotation`)**: Angularly clamped aim rotation with blend weight.
 - **Verification**: New `afterlight.ik` CTest suite passes.
+
+## 32. Skeletal Animation Bone Masks, Additive Poses and 1D/2D Blend Spaces
+
+Added `engine/include/afterlight/animation_blend.h` and `engine/src/animation/animation_blend.c`:
+
+- **Bone masks (`af_bone_mask`)**: Per-node blending weights with automatic hierarchical subtree tagging (`af_bone_mask_set_subtree`) for upper/lower-body layering.
+- **Masked & additive blending**: `af_animation_blend_masked`, `af_animation_pose_make_additive`, and `af_animation_pose_apply_additive` supporting translations, scales, quaternions, and morph weights.
+- **1D & 2D blend spaces**: Sorted linear `af_blend_space_1d` and inverse-distance-weighted `af_blend_space_2d` clip blending.
+- **Verification**: New `afterlight.animation_blend` CTest suite passes.

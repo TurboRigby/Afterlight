@@ -200,6 +200,7 @@ add_library(afterlight STATIC
     # Animation
     engine/src/animation/animation.c
     engine/src/animation/animation_asset.c
+    engine/src/animation/animation_blend.c
     engine/src/animation/animation_edit.c
     engine/src/animation/animation_events.c
     engine/src/animation/animation_player.c
