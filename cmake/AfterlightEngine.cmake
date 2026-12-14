@@ -228,6 +228,7 @@ add_library(afterlight STATIC
     engine/src/scripting/story.c
     engine/src/scripting/timeline.c
     # Gameplay
+    engine/src/gameplay/behavior_tree.c
     engine/src/gameplay/character.c
     engine/src/gameplay/game_host.c
     engine/src/gameplay/gameplay.c

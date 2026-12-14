@@ -189,3 +189,11 @@ Added `engine/include/afterlight/steering.h` and `engine/src/gameplay/steering.c
 - **Core steering behaviors**: `af_steer_seek`, `af_steer_flee`, `af_steer_arrive`, `af_steer_pursue`, `af_steer_evade`, seeded `af_steer_wander_xz`, `af_steer_follow_spline`, `af_steer_avoid_spheres`, and Reynolds boids `af_steer_flock` (separation, alignment, cohesion).
 - **Integration**: `af_steer_integrate` with force/speed clamping and optional XZ-plane locking.
 - **Verification**: New `afterlight.steering` CTest suite passes.
+
+## 23. Behavior Tree Runtime and Typed AI Blackboard
+
+Added `engine/include/afterlight/behavior_tree.h` and `engine/src/gameplay/behavior_tree.c`:
+
+- **Typed blackboard (`af_blackboard`)**: Stores up to 64 named `bool`, `int64_t`, `float`, `af_vec3`, and `uint64_t` ID values.
+- **Behavior tree (`af_behavior_tree`)**: Composites (`SEQUENCE`, `SELECTOR`, `PARALLEL`), decorators (`INVERTER`, `SUCCEEDER`, `REPEATER`, `COOLDOWN`), `WAIT` timers, and `CONDITION`/`ACTION` leaves with stateful `RUNNING` resumption.
+- **Verification**: New `afterlight.behavior_tree` CTest suite passes.
