@@ -356,3 +356,9 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 - Added [bvh.h](../engine/include/afterlight/bvh.h) and [bvh.c](../engine/src/geometry/bvh.c) implementing a general-purpose 3D Bounding Volume Hierarchy using a 12-bin Surface Area Heuristic (SAH) splitter with automatic midpoint/median fallback for degenerate distributions.
 - Supports building over arbitrary AABB item lists (`af_bvh_build`) or indexed triangle meshes (`af_bvh_build_mesh`), front-to-back ordered raycasting with `best_t` pruning (`af_bvh_raycast_aabb`, `af_bvh_raycast_mesh`), AABB/sphere/frustum range queries (`af_bvh_query_aabb`, `af_bvh_query_sphere`, `af_bvh_query_frustum`), and tree statistics (`af_bvh_stats`).
 - Added automated test coverage in [bvh.c](../tests/core/bvh.c) (`afterlight.bvh`) verifying 125-item grid queries, frustum culling, and exact agreement between BVH triangle raycasting and brute-force Möller-Trumbore traversal on a procedural UV sphere.
+
+## 43. Immediate-Mode 3D Debug Draw Geometry Batcher
+
+- Added [debug_draw.h](../engine/include/afterlight/debug_draw.h) and [debug_draw.c](../engine/src/render/debug_draw.c) providing an immediate-mode 3D wireframe debug renderer that queues single-frame or duration-timed segments and expands them into camera-facing triangle ribbons in an `af_mesh_buffer` usable on both Vulkan and Metal pipelines.
+- Implemented primitive helpers for lines, rays, arrows, transform axes, AABBs, quaternion-oriented OBBs, circles, spheres, capsules, world grids, and Vulkan/Metal `[0, 1]` depth camera frustums (`af_debug_draw_frustum`).
+- Added automated test coverage in [debug_draw.c](../tests/core/debug_draw.c) (`afterlight.debug_draw`) validating lifetime expiration, primitive edge counts, inverted view-projection frustum unprojection, and triangle ribbon mesh generation.

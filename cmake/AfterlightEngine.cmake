@@ -281,6 +281,7 @@ add_library(afterlight STATIC
     engine/src/water/water_river.c
     engine/src/water/water_runtime.c
     # Renderer
+    engine/src/render/debug_draw.c
     engine/src/render/environment_job.c
     engine/src/render/ibl.c
     engine/src/render/local_shadow.c
