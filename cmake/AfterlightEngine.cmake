@@ -184,6 +184,7 @@ add_library(afterlight STATIC
     engine/src/core/easing.c
     engine/src/core/engine.c
     engine/src/core/extension_runtime.c
+    engine/src/core/hash.c
     engine/src/core/input.c
     engine/src/core/jobs.c
     engine/src/core/locale.c

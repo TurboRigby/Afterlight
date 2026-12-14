@@ -367,3 +367,8 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 
 - Added [color.h](../engine/include/afterlight/color.h) and [color.c](../engine/src/core/color.c) providing exact IEC 61966-2-1 sRGB/linear conversions, hex/RGBA8 packing, HSV/HSL/Oklab transforms, perceptual Oklab interpolation, Planckian blackbody Kelvin temperature light color (`af_color_from_kelvin`), Rec.709 luminance, WCAG 2.1 contrast ratios, EV exposure stops, Reinhard/ACES/AgX HDR tonemappers, and trilinear 3D color LUT sampling (`af_color_lut3d`).
 - Added automated test coverage in [color.c](../tests/core/color.c) (`afterlight.color`) validating hex/u32 round-trips, sRGB/HSV/HSL/Oklab accuracy, Kelvin warm-to-cool ordering, WCAG 21:1 contrast, tonemapper monotonicity, and identity 3D LUT trilinear interpolation.
+
+## 45. Zero-Dependency SHA-256, CRC32 & FNV-1a-64 Integrity Hashing
+
+- Added [hash.h](../engine/include/afterlight/hash.h) and [hash.c](../engine/src/core/hash.c) implementing self-contained FIPS 180-4 SHA-256 (streaming `af_sha256_init/update/final`, one-shot `af_sha256`, file digest `af_sha256_file`, lowercase hex formatting, and constant-time equality), IEEE 802.3 CRC32 (`af_crc32`, `af_crc32_update`), and 64-bit FNV-1a (`af_fnv1a_64`, `af_fnv1a_64_str`).
+- Added automated test coverage in [hash.c](../tests/core/hash.c) (`afterlight.hash`) verifying official NIST SHA-256 vectors, irregular chunk streaming, file hashing, the IEEE 802.3 `"123456789"` CRC32 check value, and FNV-1a-64 reference vectors.

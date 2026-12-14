@@ -700,6 +700,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_bvh_test afterlight.bvh SOURCES tests/core/bvh.c)
     afterlight_add_test(afterlight_debug_draw_test afterlight.debug_draw SOURCES tests/core/debug_draw.c)
     afterlight_add_test(afterlight_color_test afterlight.color SOURCES tests/core/color.c)
+    afterlight_add_test(afterlight_hash_test afterlight.hash SOURCES tests/core/hash.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.
