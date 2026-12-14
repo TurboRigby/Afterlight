@@ -53,3 +53,12 @@ Added `engine/include/afterlight/mesh_gen.h` and `engine/src/geometry/mesh_gen.c
 - **Primitive builders**: `af_mesh_gen_box`, `af_mesh_gen_plane`, `af_mesh_gen_uv_sphere`, `af_mesh_gen_cylinder`, `af_mesh_gen_cone`, `af_mesh_gen_capsule`, and `af_mesh_gen_torus`, emitting `af_mesh_buffer` buffers directly viewable as `af_mesh_data` for `af_engine_upload_mesh`.
 - **Geometry utilities**: `af_mesh_compute_aabb`, area-weighted smooth `af_mesh_recompute_normals`, inverse-transpose-aware `af_mesh_transform`, and multi-mesh `af_mesh_merge`.
 - **Verification**: New `afterlight.mesh_gen` CTest suite verifies winding, index bounds, unit normals, AABBs, transforms, and merging across all 7 primitives.
+
+## 7. Camera Rig Enhancements: Screen Rays, Projection, Look-At and Trauma Shake
+
+Expanded `engine/include/afterlight/camera.h` and `engine/src/core/camera.c`:
+
+- **Basis & matrices**: `af_camera_right`, `af_camera_up`, `af_camera_projection`, `af_camera_view_projection`, and `af_camera_look_at`.
+- **Screen-space picking & HUD projection**: `af_camera_screen_ray` unprojects logical top-left pixel coordinates into a world-space `af_ray`; `af_camera_project` projects world points to viewport coordinates and `[0, 1]` NDC depth while rejecting points behind the near plane.
+- **Trauma camera shake (`af_camera_shake`)**: Perlin-driven trauma-squared translational and angular shake (`af_camera_shake_default`, `af_camera_shake_add_trauma`, `af_camera_shake_update`, `af_camera_apply_shake`).
+- **Verification**: New `afterlight.camera_rig` CTest suite verifies round-trip project/unproject accuracy, look-at orientation, and trauma decay.
