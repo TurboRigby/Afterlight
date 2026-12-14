@@ -6,6 +6,7 @@
 
 #include "landscape_internal.h"
 #include <afterlight/noise.h>
+#include <afterlight/spline.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -272,5 +273,77 @@ bool af_landscape_terrace(af_landscape *ls, float step_height, float sharpness) 
     }
     commit_grid(ls, grid, w);
     free(grid);
+    return true;
+}
+
+bool af_landscape_carve_spline(af_landscape *ls, const af_spline *spline, float half_width, float bank_width,
+                               float height_offset, int paint_layer) {
+    if (!ls || !ls->chunks || !spline || !isfinite(half_width) || half_width <= 0.0f || !isfinite(bank_width) ||
+        bank_width < 0.0f || !isfinite(height_offset) || paint_layer < -1 ||
+        paint_layer >= (int)AF_LANDSCAPE_MAX_LAYERS)
+        return false;
+    float total_len = af_spline_length(spline);
+    if (total_len <= 1e-4f)
+        return false;
+    if (!ls_make_unique(ls))
+        return false;
+    size_t sample_count = (size_t)ceilf(total_len / fmaxf(ls->vertex_spacing * 0.5f, 0.25f)) + 2u;
+    if (sample_count > 4096u)
+        sample_count = 4096u;
+    af_vec3 *pts = malloc(sample_count * sizeof(af_vec3));
+    if (!pts)
+        return false;
+    for (size_t i = 0; i < sample_count; ++i) {
+        float dist = total_len * ((float)i / (float)(sample_count - 1u));
+        pts[i] = af_spline_sample_distance(spline, dist, (af_vec3){0, 1, 0}).position;
+    }
+    float outer = half_width + bank_width;
+    float outer_sq = outer * outer;
+    uint32_t w = 0, d = 0;
+    float *grid = extract_grid(ls, &w, &d);
+    if (!grid) {
+        free(pts);
+        return false;
+    }
+    for (uint32_t gz = 0; gz < d; ++gz) {
+        float wz = ls->origin.z + (float)gz * ls->vertex_spacing;
+        for (uint32_t gx = 0; gx < w; ++gx) {
+            float wx = ls->origin.x + (float)gx * ls->vertex_spacing;
+            float best_d2 = outer_sq + 1.0f;
+            float best_y = 0.0f;
+            for (size_t i = 0; i + 1u < sample_count; ++i) {
+                float ax = pts[i].x, az = pts[i].z;
+                float bx = pts[i + 1u].x, bz = pts[i + 1u].z;
+                float vx = bx - ax, vz = bz - az;
+                float seg_len2 = vx * vx + vz * vz;
+                float t = seg_len2 > 1e-10f ? af_saturate(((wx - ax) * vx + (wz - az) * vz) / seg_len2) : 0.0f;
+                float px = ax + vx * t;
+                float pz = az + vz * t;
+                float d2 = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_y = af_lerp(pts[i].y, pts[i + 1u].y, t);
+                }
+            }
+            if (best_d2 <= outer_sq) {
+                float dist = sqrtf(best_d2);
+                float blend = 1.0f;
+                if (dist > half_width && bank_width > 1e-5f)
+                    blend = 1.0f - af_smoothstep(half_width, outer, dist);
+                float target_h = best_y + height_offset;
+                grid[(size_t)gz * w + gx] = af_lerp(grid[(size_t)gz * w + gx], target_h, blend);
+            }
+        }
+    }
+    commit_grid(ls, grid, w);
+    free(grid);
+    if (paint_layer >= 0) {
+        size_t paint_step = sample_count > 128u ? (sample_count / 128u) : 1u;
+        for (size_t i = 0; i < sample_count; i += paint_step) {
+            af_landscape_paint_layer(ls, pts[i], half_width + bank_width * 0.5f, (size_t)paint_layer, 0.9f,
+                                     AF_FALLOFF_SMOOTH);
+        }
+    }
+    free(pts);
     return true;
 }

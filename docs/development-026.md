@@ -149,3 +149,10 @@ Added `engine/src/scene/landscape_erosion.c` and declarations in `engine/include
 - **Hydraulic erosion (`af_landscape_erode_hydraulic`)**: Deterministic droplet-based erosion and sediment deposition with bilinear height/gradient sampling.
 - **Terracing (`af_landscape_terrace`)**: Smooth stepped plateau quantization with configurable step height and sharpness.
 - **Verification**: New `afterlight.landscape_erosion` CTest suite passes.
+
+## 18. Terrain Spline Road/River Carving and Splat Layer Painting
+
+Added `af_landscape_carve_spline` to `engine/include/afterlight/landscape.h` and `engine/src/scene/landscape_erosion.c`:
+
+- **Spline grading & carving**: Samples a 3D `af_spline` along its arc length, projects terrain vertices onto the nearest XZ segment, blends heights smoothly across `half_width` + `bank_width` using `af_smoothstep` with a configurable `height_offset` (negative for rivers, zero for graded roads), and optionally paints a splat layer along the carved corridor.
+- **Verification**: `afterlight.landscape_erosion` verifies exact bed elevation (`3.0 - 1.5 = 1.5 m`) and splat layer weight assignment along the carved spline.

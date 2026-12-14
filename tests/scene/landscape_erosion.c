@@ -5,6 +5,7 @@
  */
 
 #include <afterlight/landscape.h>
+#include <afterlight/spline.h>
 #include <math.h>
 #include <stdio.h>
 
@@ -54,7 +55,18 @@ int main(void) {
     af_vec3 nrm = {0};
     CHECK(af_landscape_get_normal(ls, 16.0f, 16.0f, &nrm) && fabsf(af_vec3_length(nrm) - 1.0f) < 1e-3f);
 
+    /* Spline river channel carving + sand layer painting */
+    af_vec3 path_pts[] = {{4.0f, 3.0f, 16.0f}, {16.0f, 3.0f, 16.0f}, {28.0f, 3.0f, 16.0f}};
+    af_spline *river = af_spline_create(path_pts, 3, false, 0.0f);
+    CHECK(river != NULL);
+    CHECK(af_landscape_carve_spline(ls, river, 2.0f, 3.0f, -1.5f, 2));
+    float bed_h = af_landscape_get_height(ls, 16.0f, 16.0f);
+    CHECK(fabsf(bed_h - 1.5f) < 0.1f);
+    float weights[4] = {0};
+    CHECK(af_landscape_get_layer_weights(ls, 16.0f, 16.0f, weights) && weights[2] > 0.5f);
+    af_spline_destroy(river);
+
     af_landscape_destroy(ls);
-    puts("Afterlight landscape_erosion: FBM, ridged, thermal erosion, hydraulic erosion and terracing passed.");
+    puts("Afterlight landscape_erosion: FBM, erosion, terracing and spline carving passed.");
     return 0;
 }

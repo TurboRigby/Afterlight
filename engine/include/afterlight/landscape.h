@@ -166,6 +166,10 @@ bool af_landscape_erode_thermal(af_landscape *landscape, uint32_t iterations, fl
 bool af_landscape_erode_hydraulic(af_landscape *landscape, uint32_t droplets, float erosion_rate, float deposition_rate,
                                   float evaporation, uint32_t seed);
 bool af_landscape_terrace(af_landscape *landscape, float step_height, float sharpness);
+struct af_spline;
+/* Grades or carves a road/river bed along a 3D spline with smooth bank falloff and optional splat painting (layer -1 = none). */
+bool af_landscape_carve_spline(af_landscape *landscape, const struct af_spline *spline, float half_width,
+                               float bank_width, float height_offset, int paint_layer);
 bool af_landscape_import_heightmap(af_landscape *landscape, const float *heights, uint32_t width, uint32_t height,
                                    float min_h, float max_h);
 bool af_landscape_export_heightmap(const af_landscape *landscape, float *out_heights, uint32_t width, uint32_t height);
