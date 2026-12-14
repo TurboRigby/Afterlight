@@ -178,3 +178,81 @@ bool af_character_step(const af_scene *scene, af_character *character, af_charac
     *character = next;
     return true;
 }
+
+bool af_character_can_stand(const af_scene *scene, const af_character *character, float radius,
+                            float crouch_half_height, float stand_half_height, af_query_filter filter) {
+    if (!scene || !character || !isfinite(radius) || radius <= 0.01f || !isfinite(crouch_half_height) ||
+        !isfinite(stand_half_height) || stand_half_height <= crouch_half_height)
+        return false;
+    filter.include_triggers = false;
+    float delta_y = stand_half_height - crouch_half_height;
+    af_vec3 stand_center = {character->position.x, character->position.y + delta_y, character->position.z};
+    af_collision_hit hit = {0};
+    return af_scene_overlap_capsule(scene, stand_center, radius * 0.98f, stand_half_height, filter, &hit, 1u) == 0u;
+}
+
+bool af_character_detect_ledge(const af_scene *scene, const af_character *character, af_character_config config,
+                               af_vec3 forward, float max_reach, float max_climb_height, af_query_filter filter,
+                               af_ledge_hit *out) {
+    if (!scene || !character || !out || !af_character_config_valid(config) || !isfinite(max_reach) ||
+        max_reach <= 0.05f || !isfinite(max_climb_height) || max_climb_height <= 0.1f)
+        return false;
+    af_vec3 dir = af_vec3_normalize((af_vec3){forward.x, 0.0f, forward.z});
+    if (af_vec3_length_sq(dir) == 0.0f)
+        return false;
+    filter.include_triggers = false;
+    float feet_y = character->position.y - (config.half_height + config.radius);
+    /* 1. Chest-height ray forward to detect a vertical wall face. */
+    af_vec3 chest = {character->position.x, feet_y + 0.6f * (config.half_height + config.radius), character->position.z};
+    af_collision_hit wall = {0};
+    if (!af_scene_raycast(scene, chest, dir, config.radius + max_reach, filter, &wall))
+        return false;
+    if (fabsf(wall.normal.y) > 0.35f)
+        return false;
+    /* 2. Downward ray slightly past the wall surface from max_climb_height above feet. */
+    af_vec3 probe_top = {wall.point.x + dir.x * (config.radius + 0.15f), feet_y + max_climb_height + 0.25f,
+                         wall.point.z + dir.z * (config.radius + 0.15f)};
+    af_collision_hit top = {0};
+    if (!af_scene_raycast(scene, probe_top, (af_vec3){0, -1, 0}, max_climb_height + 0.25f, filter, &top))
+        return false;
+    if (top.normal.y < cosf(config.slope_limit))
+        return false;
+    float climb_h = top.point.y - feet_y;
+    if (climb_h < 0.2f || climb_h > max_climb_height)
+        return false;
+    /* 3. Verify standing capsule clearance on top of the ledge. */
+    af_vec3 stand_pos = {top.point.x, top.point.y + config.half_height + config.radius + config.skin * 2.0f,
+                         top.point.z};
+    af_collision_hit obs = {0};
+    if (af_scene_overlap_capsule(scene, stand_pos, config.radius * 0.96f, config.half_height, filter, &obs, 1u) > 0u)
+        return false;
+
+    *out = (af_ledge_hit){
+        .object = top.object,
+        .wall_point = wall.point,
+        .wall_normal = wall.normal,
+        .top_point = top.point,
+        .top_normal = top.normal,
+        .stand_position = stand_pos,
+    };
+    return true;
+}
+
+float af_character_dash(const af_scene *scene, af_character *character, af_character_config config, af_vec3 direction,
+                        float distance, af_query_filter filter) {
+    if (!scene || !character || !af_character_config_valid(config) || !isfinite(distance) || distance <= 1e-4f)
+        return 0.0f;
+    af_vec3 dir = af_vec3_normalize((af_vec3){direction.x, 0.0f, direction.z});
+    if (af_vec3_length_sq(dir) == 0.0f)
+        return 0.0f;
+    filter.include_triggers = false;
+    af_vec3 disp = af_vec3_scale(dir, distance);
+    af_collision_hit hit = {0};
+    float frac = 1.0f;
+    if (af_scene_sweep_capsule(scene, character->position, config.radius, config.half_height, disp, config.skin, filter,
+                               &hit)) {
+        frac = af_saturate(hit.fraction);
+    }
+    character->position = af_vec3_add(character->position, af_vec3_scale(disp, frac));
+    return frac;
+}

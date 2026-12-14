@@ -230,3 +230,12 @@ Added `engine/include/afterlight/ballistics.h` and `engine/src/physics/ballistic
 - **Projectile stepping (`af_projectile_step`)**: Integrates gravity, drag, and wind with midpoint displacement, scene raycast hit detection, and restitution bouncing.
 - **Path preview (`af_ballistics_predict_path`)**: Samples predicted trajectory points up to impact for aiming arcs.
 - **Verification**: New `afterlight.ballistics` CTest suite passes.
+
+## 28. Character Controller Crouch Headroom, Ledge Mantle Detection and Collision-Safe Dash
+
+Expanded `engine/include/afterlight/character.h` and `engine/src/gameplay/character.c`:
+
+- **Crouch headroom (`af_character_can_stand`)**: Verifies standing capsule clearance before uncrouching.
+- **Ledge detection (`af_character_detect_ledge`)**: Combines chest-height wall raycast, top-surface downward probe, slope check, and standing headroom overlap to return exact mantle landing coordinates (`af_ledge_hit`).
+- **Collision-safe dash (`af_character_dash`)**: Sweeps an upright capsule along a horizontal dash vector and stops cleanly against walls without tunneling.
+- **Verification**: New `afterlight.character_moves` CTest suite passes.
