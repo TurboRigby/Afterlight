@@ -131,3 +131,11 @@ Added `engine/include/afterlight/scene_audit.h` and `engine/src/scene/scene_audi
 - **Dependency & integrity audit (`af_scene_audit`)**: Checks scenes for missing mesh, texture, normal-map, metallic-roughness, animation, and environment asset registrations, orphaned parent IDs, zero/non-finite scales, duplicate display names, and unused registered assets.
 - **Asset pruning (`af_scene_prune_unused_assets`)**: Scans objects, terrain splat layers, foliage layers, and environment settings, removing unreferenced asset table entries cleanly.
 - **Verification**: New `afterlight.scene_audit` CTest suite passes.
+
+## 16. Scene Visibility Layer Masks and Radius Proximity Queries
+
+Expanded `engine/include/afterlight/scene.h`, `engine/src/scene/scene.c`, and `engine/src/scene/scene_io.c`:
+
+- **32-bit layer masks**: Added `layer_mask` (default `UINT32_MAX`) to `af_scene_object` with `af_scene_set_object_layer_mask`, propagated by duplication and persisted optionally as `"layer_mask"` in v30 scene JSON via a generalized `exact_fields_opt` validator.
+- **Layer & proximity queries**: Added `af_scene_find_by_layer` and distance-sorted `af_scene_find_in_radius` with layer-mask filtering.
+- **Verification**: Both `afterlight.scene_queries` and `afterlight.scene_io` pass.

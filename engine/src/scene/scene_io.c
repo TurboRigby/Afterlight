@@ -144,6 +144,34 @@ static bool exact_fields(const cJSON *object, const char *const *names, size_t c
     return seen == (count >= 64 ? ~UINT64_C(0) : ((UINT64_C(1) << count) - 1));
 }
 
+static bool exact_fields_opt(const cJSON *object, const char *const *req, size_t req_count, const char *const *opt,
+                             size_t opt_count) {
+    if (!cJSON_IsObject(object))
+        return false;
+    uint64_t seen_req = 0, seen_opt = 0;
+    const cJSON *field;
+    cJSON_ArrayForEach(field, object) {
+        size_t i;
+        for (i = 0; i < req_count; ++i)
+            if (strcmp(field->string, req[i]) == 0)
+                break;
+        if (i < req_count) {
+            if (seen_req & (UINT64_C(1) << i))
+                return false;
+            seen_req |= UINT64_C(1) << i;
+            continue;
+        }
+        size_t j;
+        for (j = 0; j < opt_count; ++j)
+            if (strcmp(field->string, opt[j]) == 0)
+                break;
+        if (j == opt_count || (seen_opt & (UINT64_C(1) << j)))
+            return false;
+        seen_opt |= UINT64_C(1) << j;
+    }
+    return seen_req == (req_count >= 64 ? ~UINT64_C(0) : ((UINT64_C(1) << req_count) - 1));
+}
+
 static bool read_id(const cJSON *item, uint64_t *value) {
     if (!cJSON_IsString(item) || !item->valuestring[0])
         return false;
@@ -356,8 +384,8 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
         "local_lights", "joints",  "next_joint", "collider_parts", "next_part", "water", "wind",    "landscape", "blueprints"};
     static const char *const object_fields[] = {"id",       "name",      "mesh",     "visible", "position",
                                                 "rotation", "scale",     "material", "parent",  "collider",
-                                                "gameplay", "animation", "model",    "rig",     "body",
-                                                "tag"};
+                                                "gameplay", "animation", "model",    "rig",     "body"};
+    static const char *const object_opt_fields[] = {"tag", "layer_mask"};
     const cJSON *format = cJSON_GetObjectItemCaseSensitive(root, "format");
     const cJSON *version = cJSON_GetObjectItemCaseSensitive(root, "version");
     const cJSON *objects = cJSON_GetObjectItemCaseSensitive(root, "objects");
@@ -421,17 +449,19 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
         object->model = af_model_binding_default();
         object->rig = af_character_rig_default();
         object->body = af_rigid_body_default();
+        object->layer_mask = UINT32_MAX;
         const cJSON *visible = cJSON_GetObjectItemCaseSensitive(item, "visible");
-        bool has_tag = version->valuedouble >= 30 && cJSON_GetObjectItemCaseSensitive(item, "tag") != NULL;
-        if (!exact_fields(item, object_fields,
-                          has_tag                        ? 16
-                          : version->valuedouble == 1    ? 7
-                          : version->valuedouble >= 13   ? 15
-                          : version->valuedouble >= 11   ? 14
-                          : version->valuedouble >= 10   ? 13
-                          : version->valuedouble >= 6    ? 11
-                          : version->valuedouble >= 5    ? 10
-                                                         : 9) ||
+        size_t req_obj_fields = version->valuedouble == 1    ? 7
+                                : version->valuedouble >= 13 ? 15
+                                : version->valuedouble >= 11 ? 14
+                                : version->valuedouble >= 10 ? 13
+                                : version->valuedouble >= 6  ? 11
+                                : version->valuedouble >= 5  ? 10
+                                                             : 9;
+        bool obj_fields_ok = version->valuedouble >= 30
+                                 ? exact_fields_opt(item, object_fields, req_obj_fields, object_opt_fields, 2)
+                                 : exact_fields(item, object_fields, req_obj_fields);
+        if (!obj_fields_ok ||
             !read_id(cJSON_GetObjectItemCaseSensitive(item, "id"), &object->id) || object->id == AF_OBJECT_NONE ||
             (next_id != AF_OBJECT_NONE && object->id >= next_id) || !cJSON_IsBool(visible) ||
             !read_name(cJSON_GetObjectItemCaseSensitive(item, "name"), object->name, sizeof(object->name)) ||
@@ -443,13 +473,24 @@ static af_scene *decode_scene(const cJSON *root, const char *scene_path, af_scen
                       scene->count);
             goto fail;
         }
-        if (has_tag) {
+        if (version->valuedouble >= 30) {
             const cJSON *tg = cJSON_GetObjectItemCaseSensitive(item, "tag");
-            if (!cJSON_IsString(tg) || strlen(tg->valuestring) >= sizeof(object->tag)) {
-                set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid object tag.");
-                goto fail;
+            if (tg) {
+                if (!cJSON_IsString(tg) || strlen(tg->valuestring) >= sizeof(object->tag)) {
+                    set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid object tag.");
+                    goto fail;
+                }
+                memcpy(object->tag, tg->valuestring, strlen(tg->valuestring) + 1);
             }
-            memcpy(object->tag, tg->valuestring, strlen(tg->valuestring) + 1);
+            const cJSON *lm = cJSON_GetObjectItemCaseSensitive(item, "layer_mask");
+            if (lm) {
+                if (!cJSON_IsNumber(lm) || !isfinite(lm->valuedouble) || lm->valuedouble < 0.0 ||
+                    lm->valuedouble > (double)UINT32_MAX || floor(lm->valuedouble) != lm->valuedouble) {
+                    set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid object layer mask.");
+                    goto fail;
+                }
+                object->layer_mask = (uint32_t)lm->valuedouble;
+            }
         }
         if (version->valuedouble >= 13 && !read_body(cJSON_GetObjectItemCaseSensitive(item, "body"), &object->body)) {
             set_error(error, AF_SCENE_ERROR_FORMAT, "Invalid rigid body.");
@@ -1884,7 +1925,9 @@ static char *encode_scene(const af_scene *scene, const char *scene_path) {
             !add_vector(object, "position", source->transform.position) ||
             !add_vector(object, "rotation", source->transform.rotation) ||
             !add_vector(object, "scale", source->transform.scale) ||
-            (source->tag[0] && !cJSON_AddStringToObject(object, "tag", source->tag)))
+            (source->tag[0] && !cJSON_AddStringToObject(object, "tag", source->tag)) ||
+            (source->layer_mask != UINT32_MAX &&
+             !cJSON_AddNumberToObject(object, "layer_mask", (double)source->layer_mask)))
             goto fail;
     }
     char *text = cJSON_Print(root);

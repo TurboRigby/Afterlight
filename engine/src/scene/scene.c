@@ -120,7 +120,8 @@ af_object_id af_scene_add_object(af_scene *scene, const char *name, const char *
                               .animation = af_animation_component_default(),
                               .model = af_model_binding_default(),
                               .rig = af_character_rig_default(),
-                              .body = af_rigid_body_default()};
+                              .body = af_rigid_body_default(),
+                              .layer_mask = UINT32_MAX};
     memcpy(object.name, name, strlen(name) + 1);
     memcpy(object.mesh, mesh, strlen(mesh) + 1);
     if (!index_reserve(scene, scene->count + 1))
@@ -829,6 +830,66 @@ bool af_scene_set_object_tag(af_scene *scene, af_object_id id, const char *tag) 
     return true;
 }
 
+bool af_scene_set_object_layer_mask(af_scene *scene, af_object_id id, uint32_t layer_mask) {
+    af_scene_object *object = find_object(scene, id);
+    if (!object)
+        return false;
+    object->layer_mask = layer_mask;
+    return true;
+}
+
+size_t af_scene_find_by_layer(const af_scene *scene, uint32_t layer_mask, af_object_id *out, size_t capacity) {
+    if (!scene || layer_mask == 0u)
+        return 0u;
+    size_t found = 0u;
+    for (size_t i = 0; i < scene->count; ++i) {
+        if ((scene->objects[i].layer_mask & layer_mask) != 0u) {
+            if (out && found < capacity)
+                out[found] = scene->objects[i].id;
+            found++;
+        }
+    }
+    return found;
+}
+
+size_t af_scene_find_in_radius(const af_scene *scene, af_vec3 center, float radius, uint32_t layer_mask,
+                               af_object_id *out, size_t capacity) {
+    if (!scene || !isfinite(radius) || radius < 0.0f || layer_mask == 0u)
+        return 0u;
+    float r2 = radius * radius;
+    float *dists = (out && capacity > 0u) ? calloc(capacity, sizeof(float)) : NULL;
+    size_t total = 0u;
+    for (size_t i = 0; i < scene->count; ++i) {
+        if ((scene->objects[i].layer_mask & layer_mask) == 0u)
+            continue;
+        af_vec3 wp = {0};
+        if (!af_scene_world_position(scene, scene->objects[i].id, &wp))
+            continue;
+        float d2 = af_vec3_distance_sq(wp, center);
+        if (d2 > r2)
+            continue;
+        total++;
+        if (out && dists && capacity > 0u) {
+            size_t stored = total <= capacity ? total : capacity;
+            size_t pos = stored - 1u;
+            if (total > capacity) {
+                if (d2 >= dists[capacity - 1u])
+                    continue;
+                pos = capacity - 1u;
+            }
+            while (pos > 0u && dists[pos - 1u] > d2) {
+                dists[pos] = dists[pos - 1u];
+                out[pos] = out[pos - 1u];
+                pos--;
+            }
+            dists[pos] = d2;
+            out[pos] = scene->objects[i].id;
+        }
+    }
+    free(dists);
+    return total;
+}
+
 bool af_scene_world_position(const af_scene *scene, af_object_id id, af_vec3 *out) {
     if (!out)
         return false;
@@ -893,6 +954,7 @@ static af_object_id clone_single_object(af_scene *scene, const af_scene_object *
     dst->rig = src_copy->rig;
     dst->body = src_copy->body;
     memcpy(dst->tag, src_copy->tag, sizeof(dst->tag));
+    dst->layer_mask = src_copy->layer_mask;
     if (new_parent != AF_OBJECT_NONE)
         (void)af_scene_set_parent(scene, dst_id, new_parent);
     return dst_id;

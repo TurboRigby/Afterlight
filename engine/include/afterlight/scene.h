@@ -55,6 +55,7 @@ typedef struct af_scene_object {
     af_character_rig rig;
     af_rigid_body body;
     char tag[AF_OBJECT_TAG_CAPACITY]; /* Optional gameplay/query tag; empty means untagged. */
+    uint32_t layer_mask;              /* 32-bit visibility/query layer mask (default UINT32_MAX). */
 } af_scene_object;
 
 /* CPU-only scene data; no engine, window, or game callbacks required. IDs are
@@ -77,6 +78,7 @@ const af_scene_object *af_scene_get_object(const af_scene *scene, af_object_id i
 const af_scene_object *af_scene_object_at(const af_scene *scene, size_t index);
 bool af_scene_set_object_name(af_scene *scene, af_object_id id, const char *name);
 bool af_scene_set_object_tag(af_scene *scene, af_object_id id, const char *tag);
+bool af_scene_set_object_layer_mask(af_scene *scene, af_object_id id, uint32_t layer_mask);
 bool af_scene_set_object_mesh(af_scene *scene, af_object_id id, const char *mesh);
 bool af_scene_set_object_transform(af_scene *scene, af_object_id id, af_transform transform);
 bool af_scene_set_object_animation(af_scene *scene, af_object_id id, af_animation_component component);
@@ -97,6 +99,9 @@ bool af_scene_object_visible(const af_scene *scene, af_object_id id);
 /* Scene lookup and hierarchy traversal queries. Total matches are returned even if capacity is smaller. */
 af_object_id af_scene_find_by_name(const af_scene *scene, const char *name);
 size_t af_scene_find_by_tag(const af_scene *scene, const char *tag, af_object_id *out, size_t capacity);
+size_t af_scene_find_by_layer(const af_scene *scene, uint32_t layer_mask, af_object_id *out, size_t capacity);
+size_t af_scene_find_in_radius(const af_scene *scene, af_vec3 center, float radius, uint32_t layer_mask,
+                               af_object_id *out, size_t capacity);
 size_t af_scene_find_children(const af_scene *scene, af_object_id parent, af_object_id *out, size_t capacity);
 
 bool af_scene_set_object_gameplay(af_scene *scene, af_object_id id, af_gameplay_component component);

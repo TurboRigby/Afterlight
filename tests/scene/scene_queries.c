@@ -80,6 +80,20 @@ int main(void) {
     CHECK(af_scene_is_descendant(s, dup_kids[0], dup_tree));
     CHECK(!af_scene_is_descendant(s, dup_kids[0], root));
 
+    /* Layer masks and radius queries + v30 persistence */
+    CHECK(af_scene_set_object_layer_mask(s, root, 1u << 2));
+    CHECK(af_scene_set_object_layer_mask(s, c1, (1u << 2) | (1u << 4)));
+    af_object_id layered[8] = {0};
+    CHECK(af_scene_find_by_layer(s, 1u << 4, layered, 8) >= 1u);
+    CHECK(af_scene_find_in_radius(s, (af_vec3){10, 7, -4}, 2.0f, 1u << 4, layered, 8) >= 1u && layered[0] == c1);
+    CHECK(af_scene_save(s, "scene-queries-test.json", &err));
+    af_scene *reloaded = af_scene_load("scene-queries-test.json", &err);
+    CHECK(reloaded != NULL);
+    CHECK(af_scene_get_object(reloaded, root)->layer_mask == (1u << 2));
+    CHECK(af_scene_get_object(reloaded, c1)->layer_mask == ((1u << 2) | (1u << 4)));
+    CHECK(af_scene_get_object(reloaded, c2)->layer_mask == UINT32_MAX);
+    af_scene_destroy(reloaded);
+
     remove("scene-queries-test.json");
     af_scene_destroy(loaded);
     af_scene_destroy(s);
