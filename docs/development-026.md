@@ -362,3 +362,8 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 - Added [debug_draw.h](../engine/include/afterlight/debug_draw.h) and [debug_draw.c](../engine/src/render/debug_draw.c) providing an immediate-mode 3D wireframe debug renderer that queues single-frame or duration-timed segments and expands them into camera-facing triangle ribbons in an `af_mesh_buffer` usable on both Vulkan and Metal pipelines.
 - Implemented primitive helpers for lines, rays, arrows, transform axes, AABBs, quaternion-oriented OBBs, circles, spheres, capsules, world grids, and Vulkan/Metal `[0, 1]` depth camera frustums (`af_debug_draw_frustum`).
 - Added automated test coverage in [debug_draw.c](../tests/core/debug_draw.c) (`afterlight.debug_draw`) validating lifetime expiration, primitive edge counts, inverted view-projection frustum unprojection, and triangle ribbon mesh generation.
+
+## 44. Color Science, Color Spaces, Kelvin Temperature, Tonemapping & 3D LUTs
+
+- Added [color.h](../engine/include/afterlight/color.h) and [color.c](../engine/src/core/color.c) providing exact IEC 61966-2-1 sRGB/linear conversions, hex/RGBA8 packing, HSV/HSL/Oklab transforms, perceptual Oklab interpolation, Planckian blackbody Kelvin temperature light color (`af_color_from_kelvin`), Rec.709 luminance, WCAG 2.1 contrast ratios, EV exposure stops, Reinhard/ACES/AgX HDR tonemappers, and trilinear 3D color LUT sampling (`af_color_lut3d`).
+- Added automated test coverage in [color.c](../tests/core/color.c) (`afterlight.color`) validating hex/u32 round-trips, sRGB/HSV/HSL/Oklab accuracy, Kelvin warm-to-cool ordering, WCAG 21:1 contrast, tonemapper monotonicity, and identity 3D LUT trilinear interpolation.
