@@ -208,3 +208,135 @@ bool af_input_map_load(const char *path, af_input_map *out, af_asset_error *e) {
     *out = m;
     return true;
 }
+
+bool af_input_action_pressed(const af_input_map *m, const af_input_sample *s, const char *name) {
+    if (!m || !s || !name || m->count > AF_INPUT_MAX_ACTIONS)
+        return false;
+    for (size_t i = 0; i < m->count; ++i) {
+        af_action_binding b = m->bindings[i];
+        if (!valid(b) || strcmp(name, b.name) != 0)
+            continue;
+        if (b.positive_key >= 0 && s->pressed[b.positive_key])
+            return true;
+        if (b.negative_key >= 0 && s->pressed[b.negative_key])
+            return true;
+        return false;
+    }
+    return false;
+}
+
+bool af_input_chord_pressed(const af_input_sample *sample, af_key modifier, af_key trigger) {
+    if (!sample || modifier < 0 || modifier >= AF_KEY_COUNT || trigger < 0 || trigger >= AF_KEY_COUNT)
+        return false;
+    return sample->keys[modifier] && sample->pressed[trigger];
+}
+
+void af_input_buffer_record(af_input_buffer *buf, const char *action, float window_seconds) {
+    if (!buf || !action || !action[0] || !isfinite(window_seconds) || window_seconds <= 0.0f)
+        return;
+    for (size_t i = 0; i < buf->count; ++i) {
+        if (strcmp(buf->entries[i].action, action) == 0) {
+            if (window_seconds > buf->entries[i].remaining)
+                buf->entries[i].remaining = window_seconds;
+            return;
+        }
+    }
+    if (buf->count >= AF_INPUT_MAX_ACTIONS)
+        return;
+    snprintf(buf->entries[buf->count].action, sizeof(buf->entries[buf->count].action), "%s", action);
+    buf->entries[buf->count].remaining = window_seconds;
+    buf->count++;
+}
+
+void af_input_buffer_update(af_input_buffer *buf, float dt) {
+    if (!buf || !isfinite(dt) || dt <= 0.0f)
+        return;
+    size_t write = 0;
+    for (size_t i = 0; i < buf->count; ++i) {
+        buf->entries[i].remaining -= dt;
+        if (buf->entries[i].remaining > 0.0f) {
+            if (write != i)
+                buf->entries[write] = buf->entries[i];
+            write++;
+        }
+    }
+    buf->count = write;
+}
+
+bool af_input_buffer_active(const af_input_buffer *buf, const char *action) {
+    if (!buf || !action)
+        return false;
+    for (size_t i = 0; i < buf->count; ++i)
+        if (strcmp(buf->entries[i].action, action) == 0 && buf->entries[i].remaining > 0.0f)
+            return true;
+    return false;
+}
+
+bool af_input_buffer_consume(af_input_buffer *buf, const char *action) {
+    if (!buf || !action)
+        return false;
+    for (size_t i = 0; i < buf->count; ++i) {
+        if (strcmp(buf->entries[i].action, action) == 0 && buf->entries[i].remaining > 0.0f) {
+            buf->entries[i] = buf->entries[buf->count - 1u];
+            buf->count--;
+            return true;
+        }
+    }
+    return false;
+}
+
+void af_input_buffer_clear(af_input_buffer *buf) {
+    if (buf)
+        buf->count = 0;
+}
+
+af_coyote_timer af_coyote_timer_init(float duration_seconds) {
+    float d = (isfinite(duration_seconds) && duration_seconds > 0.0f) ? duration_seconds : 0.12f;
+    return (af_coyote_timer){.duration = d, .remaining = 0.0f};
+}
+
+void af_coyote_timer_update(af_coyote_timer *timer, bool grounded, float dt) {
+    if (!timer)
+        return;
+    if (grounded) {
+        timer->remaining = timer->duration;
+    } else if (isfinite(dt) && dt > 0.0f) {
+        timer->remaining = fmaxf(0.0f, timer->remaining - dt);
+    }
+}
+
+bool af_coyote_timer_active(const af_coyote_timer *timer) {
+    return timer && timer->remaining > 0.0f;
+}
+
+void af_coyote_timer_consume(af_coyote_timer *timer) {
+    if (timer)
+        timer->remaining = 0.0f;
+}
+
+af_double_tap af_double_tap_init(float max_interval_seconds) {
+    float iv = (isfinite(max_interval_seconds) && max_interval_seconds > 0.0f) ? max_interval_seconds : 0.25f;
+    return (af_double_tap){.max_interval = iv, .since_first = 0.0f, .armed = false};
+}
+
+bool af_double_tap_update(af_double_tap *dtap, bool pressed_this_frame, float dt) {
+    if (!dtap)
+        return false;
+    if (dtap->armed && isfinite(dt) && dt > 0.0f) {
+        dtap->since_first += dt;
+        if (dtap->since_first > dtap->max_interval) {
+            dtap->armed = false;
+            dtap->since_first = 0.0f;
+        }
+    }
+    if (pressed_this_frame) {
+        if (dtap->armed && dtap->since_first <= dtap->max_interval) {
+            dtap->armed = false;
+            dtap->since_first = 0.0f;
+            return true;
+        }
+        dtap->armed = true;
+        dtap->since_first = 0.0f;
+    }
+    return false;
+}

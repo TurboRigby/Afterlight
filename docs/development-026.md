@@ -79,3 +79,12 @@ Expanded `engine/include/afterlight/simulation.h` and `engine/src/core/simulatio
 - **Time controller (`af_time_controller`)**: Supports instant or exponentially blended slow-motion/fast-forward time scaling (`af_time_controller_set_scale`) and real-time impact freeze frames (`af_time_controller_trigger_hit_stop`) with exact partial-frame remainder handling.
 - **Rolling frame profiler (`af_frame_profiler`)**: 128-frame ring buffer tracking min, max, average, FPS, P95, P99 frame times, and over-budget frame counts.
 - **Verification**: `afterlight.simulation` passes with full coverage of time-scale, hit-stop, smooth blending, and percentile calculations.
+
+## 10. Input Action Buffering, Coyote Timers, Double-Tap and Chord Detection
+
+Expanded `engine/include/afterlight/input.h` and `engine/src/core/input.c`:
+
+- **Input buffer (`af_input_buffer`)**: Buffers action presses over configurable windows (`af_input_buffer_record`, `af_input_buffer_update`, `af_input_buffer_active`, `af_input_buffer_consume`) for responsive jump/dash/attack feel.
+- **Coyote timer (`af_coyote_timer`)**: Tracks post-ledge grounded grace periods (`af_coyote_timer_init`, `af_coyote_timer_update`, `af_coyote_timer_active`, `af_coyote_timer_consume`).
+- **Double-tap & chords**: Stateful `af_double_tap` detector, `af_input_chord_pressed`, and `af_input_action_pressed`.
+- **Verification**: `afterlight.input` passes across all new timing windows, expiration, consumption, and chord scenarios.
