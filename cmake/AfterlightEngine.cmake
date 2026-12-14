@@ -217,6 +217,7 @@ add_library(afterlight STATIC
     engine/src/scene/prefab.c
     engine/src/scene/project.c
     engine/src/scene/scene.c
+    engine/src/scene/scene_audit.c
     engine/src/scene/scene_io.c
     engine/src/scene/wind.c
     # Scripting & Story

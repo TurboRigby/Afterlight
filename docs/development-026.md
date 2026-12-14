@@ -123,3 +123,11 @@ Added `engine/include/afterlight/atmosphere.h` and `engine/src/scene/atmosphere.
 - **Solar time-of-day model (`af_atmosphere_evaluate`)**: Computes sun elevation, azimuth, directional light vector, warm/cool horizon-to-zenith linear colors, ambient fill, exposure, and fog density from hour, latitude, azimuth, and cloudiness.
 - **Presets & scene application**: Seven presets (`AF_ATMO_DAWN` through `AF_ATMO_OVERCAST`) and `af_atmosphere_apply_to_scene` for one-call scene lighting and environment updates.
 - **Verification**: New `afterlight.atmosphere` CTest suite passes.
+
+## 15. Scene Validation, Dependency Audit and Unused Asset Pruning
+
+Added `engine/include/afterlight/scene_audit.h` and `engine/src/scene/scene_audit.c`:
+
+- **Dependency & integrity audit (`af_scene_audit`)**: Checks scenes for missing mesh, texture, normal-map, metallic-roughness, animation, and environment asset registrations, orphaned parent IDs, zero/non-finite scales, duplicate display names, and unused registered assets.
+- **Asset pruning (`af_scene_prune_unused_assets`)**: Scans objects, terrain splat layers, foliage layers, and environment settings, removing unreferenced asset table entries cleanly.
+- **Verification**: New `afterlight.scene_audit` CTest suite passes.
