@@ -114,3 +114,12 @@ Expanded `engine/include/afterlight/collision.h` and `engine/src/physics/collisi
 - **AABB overlap (`af_scene_overlap_aabb`)**: Tests an axis-aligned query box against box (SAT), sphere, capsule, and mesh colliders.
 - **Closest point (`af_scene_closest_point`)**: Computes the nearest surface point and signed distance across all matching scene colliders.
 - **Verification**: New `afterlight.spatial_queries` CTest suite passes.
+
+## 14. Atmosphere, Height-Attenuated Fog and Time-of-Day Sky/Sun Presets
+
+Added `engine/include/afterlight/atmosphere.h` and `engine/src/scene/atmosphere.c`:
+
+- **Fog evaluation (`af_fog_settings`)**: Linear, exponential, and squared-exponential distance fog with optional exponential height falloff (`af_fog_evaluate`).
+- **Solar time-of-day model (`af_atmosphere_evaluate`)**: Computes sun elevation, azimuth, directional light vector, warm/cool horizon-to-zenith linear colors, ambient fill, exposure, and fog density from hour, latitude, azimuth, and cloudiness.
+- **Presets & scene application**: Seven presets (`AF_ATMO_DAWN` through `AF_ATMO_OVERCAST`) and `af_atmosphere_apply_to_scene` for one-call scene lighting and environment updates.
+- **Verification**: New `afterlight.atmosphere` CTest suite passes.
