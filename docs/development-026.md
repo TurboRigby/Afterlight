@@ -71,3 +71,11 @@ Added `engine/include/afterlight/easing.h` and `engine/src/core/easing.c`:
 - **Frame-rate-independent exponential damping**: `af_damp`, `af_damp_vec3`, and shortest-arc `af_damp_angle`.
 - **Implicit second-order springs**: `af_spring_float` and `af_spring_vec3` supporting critically-damped and under-damped oscillation with unconditional stability across variable timesteps.
 - **Verification**: New `afterlight.easing` CTest suite verifies curve endpoints, damping timestep invariance, angle wrapping, and spring convergence/overshoot behavior.
+
+## 9. Time-Scale Controller, Hit-Stop Freeze Frames and Rolling Frame Profiler
+
+Expanded `engine/include/afterlight/simulation.h` and `engine/src/core/simulation.c`:
+
+- **Time controller (`af_time_controller`)**: Supports instant or exponentially blended slow-motion/fast-forward time scaling (`af_time_controller_set_scale`) and real-time impact freeze frames (`af_time_controller_trigger_hit_stop`) with exact partial-frame remainder handling.
+- **Rolling frame profiler (`af_frame_profiler`)**: 128-frame ring buffer tracking min, max, average, FPS, P95, P99 frame times, and over-budget frame counts.
+- **Verification**: `afterlight.simulation` passes with full coverage of time-scale, hit-stop, smooth blending, and percentile calculations.
