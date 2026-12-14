@@ -693,6 +693,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_audio_dsp_test afterlight.audio_dsp SOURCES tests/core/audio_dsp.c)
     afterlight_add_test(afterlight_audio_synth_test afterlight.audio_synth SOURCES tests/core/audio_synth.c DUMMY_AUDIO)
     afterlight_add_test(afterlight_fsm_test afterlight.fsm SOURCES tests/scripting/fsm.c)
+    afterlight_add_test(afterlight_quest_test afterlight.quest SOURCES tests/scripting/quest.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

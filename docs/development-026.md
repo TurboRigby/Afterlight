@@ -318,3 +318,11 @@ Added `engine/include/afterlight/fsm.h` and `engine/src/scripting/fsm.c`:
 - **State lifecycle (`af_fsm`)**: Named states with `on_enter`, `on_update`, and `on_exit` hooks, `time_in_state`, previous-state history, and transition counters.
 - **Transitions**: Priority-sorted transitions supporting named events (`af_fsm_send_event`), boolean guard predicates, automatic `after_seconds` timers, and `AF_FSM_ANY_STATE` wildcard triggers.
 - **Verification**: New `afterlight.fsm` CTest suite passes.
+
+## 38. Story Quest and Multi-Objective Tracker with Flag Sync and JSON Persistence
+
+Added `engine/include/afterlight/quest.h` and `engine/src/scripting/quest.c`:
+
+- **Quest & objective tracker (`af_quest_log`)**: Supports prerequisite/reward story flags, counted required and optional objectives, auto-completion on required objective satisfaction, and `af_quest_sync_with_scene` integration with `af_story_flags`.
+- **Persistence**: `af_quest_log_save` and `af_quest_log_load` serialize quest states and objective progress cleanly to JSON.
+- **Verification**: New `afterlight.quest` CTest suite passes.
