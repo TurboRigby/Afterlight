@@ -351,3 +351,208 @@ bool af_mat4_inverse(af_mat4 matrix, af_mat4 *output) {
     *output = result;
     return true;
 }
+
+af_vec4 af_quat_identity(void) {
+    return (af_vec4){0.0f, 0.0f, 0.0f, 1.0f};
+}
+
+af_vec4 af_quat_normalize(af_vec4 q) {
+    float len = af_vec4_length(q);
+    if (!isfinite(len) || len <= 1e-12f)
+        return af_quat_identity();
+    return (af_vec4){q.x / len, q.y / len, q.z / len, q.w / len};
+}
+
+af_vec4 af_quat_conjugate(af_vec4 q) {
+    return (af_vec4){-q.x, -q.y, -q.z, q.w};
+}
+
+af_vec4 af_quat_inverse(af_vec4 q) {
+    float norm_sq = af_vec4_dot(q, q);
+    if (!isfinite(norm_sq) || norm_sq <= 1e-12f)
+        return af_quat_identity();
+    float inv = 1.0f / norm_sq;
+    return (af_vec4){-q.x * inv, -q.y * inv, -q.z * inv, q.w * inv};
+}
+
+af_vec4 af_quat_mul(af_vec4 a, af_vec4 b) {
+    return (af_vec4){a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+                     a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+}
+
+af_vec3 af_quat_rotate_vec3(af_vec4 q, af_vec3 v) {
+    q = af_quat_normalize(q);
+    af_vec3 u = {q.x, q.y, q.z};
+    af_vec3 t = af_vec3_scale(af_vec3_cross(u, v), 2.0f);
+    return af_vec3_add(v, af_vec3_add(af_vec3_scale(t, q.w), af_vec3_cross(u, t)));
+}
+
+af_vec4 af_quat_from_axis_angle(af_vec3 axis, float radians) {
+    if (!isfinite(radians))
+        return af_quat_identity();
+    af_vec3 n = af_vec3_normalize(axis);
+    if (af_vec3_length_sq(n) == 0.0f)
+        return af_quat_identity();
+    float half = radians * 0.5f;
+    float s = sinf(half);
+    return af_quat_normalize((af_vec4){n.x * s, n.y * s, n.z * s, cosf(half)});
+}
+
+void af_quat_to_axis_angle(af_vec4 q, af_vec3 *axis, float *radians) {
+    q = af_quat_normalize(q);
+    if (q.w < 0.0f)
+        q = (af_vec4){-q.x, -q.y, -q.z, -q.w};
+    float sin_half = sqrtf(fmaxf(0.0f, 1.0f - q.w * q.w));
+    if (radians)
+        *radians = 2.0f * acosf(af_clamp(q.w, -1.0f, 1.0f));
+    if (axis) {
+        if (sin_half > 1e-6f)
+            *axis = (af_vec3){q.x / sin_half, q.y / sin_half, q.z / sin_half};
+        else
+            *axis = (af_vec3){1.0f, 0.0f, 0.0f};
+    }
+}
+
+af_vec4 af_quat_from_euler(af_vec3 radians) {
+    float sx = sinf(radians.x * 0.5f), cx = cosf(radians.x * 0.5f);
+    float sy = sinf(radians.y * 0.5f), cy = cosf(radians.y * 0.5f);
+    float sz = sinf(radians.z * 0.5f), cz = cosf(radians.z * 0.5f);
+    return af_quat_normalize((af_vec4){sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz,
+                                       cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz});
+}
+
+af_vec3 af_quat_to_euler(af_vec4 q) {
+    af_mat4 m = af_quat_to_mat4(q);
+    /* Rotation matrix for Rz * Ry * Rx:
+       m[2] = -sin(ry)
+       m[0] = cos(rz)*cos(ry), m[1] = sin(rz)*cos(ry)
+       m[6] = cos(ry)*sin(rx), m[10] = cos(ry)*cos(rx) */
+    float sin_y = af_clamp(-m.elements[2], -1.0f, 1.0f);
+    float ry = asinf(sin_y);
+    float rx, rz;
+    if (fabsf(cosf(ry)) > 1e-5f) {
+        rx = atan2f(m.elements[6], m.elements[10]);
+        rz = atan2f(m.elements[1], m.elements[0]);
+    } else {
+        rx = atan2f(-m.elements[9], m.elements[5]);
+        rz = 0.0f;
+    }
+    return (af_vec3){rx, ry, rz};
+}
+
+af_mat4 af_quat_to_mat4(af_vec4 q) {
+    q = af_quat_normalize(q);
+    float x = q.x, y = q.y, z = q.z, w = q.w;
+    af_mat4 r = af_mat4_identity();
+    float *m = r.elements;
+    m[0] = 1.0f - 2.0f * (y * y + z * z);
+    m[1] = 2.0f * (x * y + z * w);
+    m[2] = 2.0f * (x * z - y * w);
+    m[4] = 2.0f * (x * y - z * w);
+    m[5] = 1.0f - 2.0f * (x * x + z * z);
+    m[6] = 2.0f * (y * z + x * w);
+    m[8] = 2.0f * (x * z + y * w);
+    m[9] = 2.0f * (y * z - x * w);
+    m[10] = 1.0f - 2.0f * (x * x + y * y);
+    return r;
+}
+
+af_vec4 af_quat_from_mat4(af_mat4 matrix) {
+    af_vec3 c0 = af_vec3_normalize((af_vec3){matrix.elements[0], matrix.elements[1], matrix.elements[2]});
+    af_vec3 c1 = af_vec3_normalize((af_vec3){matrix.elements[4], matrix.elements[5], matrix.elements[6]});
+    af_vec3 c2 = af_vec3_normalize((af_vec3){matrix.elements[8], matrix.elements[9], matrix.elements[10]});
+    if (af_vec3_length_sq(c0) == 0.0f || af_vec3_length_sq(c1) == 0.0f || af_vec3_length_sq(c2) == 0.0f)
+        return af_quat_identity();
+    float m00 = c0.x, m10 = c0.y, m20 = c0.z;
+    float m01 = c1.x, m11 = c1.y, m21 = c1.z;
+    float m02 = c2.x, m12 = c2.y, m22 = c2.z;
+    float trace = m00 + m11 + m22;
+    af_vec4 q;
+    if (trace > 0.0f) {
+        float s = sqrtf(trace + 1.0f) * 2.0f;
+        q = (af_vec4){(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25f * s};
+    } else if (m00 > m11 && m00 > m22) {
+        float s = sqrtf(1.0f + m00 - m11 - m22) * 2.0f;
+        q = (af_vec4){0.25f * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s};
+    } else if (m11 > m22) {
+        float s = sqrtf(1.0f + m11 - m00 - m22) * 2.0f;
+        q = (af_vec4){(m01 + m10) / s, 0.25f * s, (m12 + m21) / s, (m02 - m20) / s};
+    } else {
+        float s = sqrtf(1.0f + m22 - m00 - m11) * 2.0f;
+        q = (af_vec4){(m02 + m20) / s, (m12 + m21) / s, 0.25f * s, (m10 - m01) / s};
+    }
+    return af_quat_normalize(q);
+}
+
+af_vec4 af_quat_look_rotation(af_vec3 forward, af_vec3 up) {
+    af_vec3 f = af_vec3_normalize(forward);
+    if (af_vec3_length_sq(f) == 0.0f)
+        return af_quat_identity();
+    af_vec3 r = af_vec3_normalize(af_vec3_cross(f, up));
+    if (af_vec3_length_sq(r) == 0.0f) {
+        af_vec3 alt = fabsf(f.y) < 0.9f ? (af_vec3){0.0f, 1.0f, 0.0f} : (af_vec3){1.0f, 0.0f, 0.0f};
+        r = af_vec3_normalize(af_vec3_cross(f, alt));
+    }
+    af_vec3 u = af_vec3_cross(r, f);
+    af_mat4 m = af_mat4_identity();
+    m.elements[0] = r.x;
+    m.elements[1] = r.y;
+    m.elements[2] = r.z;
+    m.elements[4] = u.x;
+    m.elements[5] = u.y;
+    m.elements[6] = u.z;
+    m.elements[8] = -f.x;
+    m.elements[9] = -f.y;
+    m.elements[10] = -f.z;
+    return af_quat_from_mat4(m);
+}
+
+af_vec4 af_quat_from_to(af_vec3 from, af_vec3 to) {
+    af_vec3 a = af_vec3_normalize(from);
+    af_vec3 b = af_vec3_normalize(to);
+    if (af_vec3_length_sq(a) == 0.0f || af_vec3_length_sq(b) == 0.0f)
+        return af_quat_identity();
+    float dot = af_clamp(af_vec3_dot(a, b), -1.0f, 1.0f);
+    if (dot > 0.999999f)
+        return af_quat_identity();
+    if (dot < -0.999999f) {
+        af_vec3 ortho = fabsf(a.x) < 0.9f ? (af_vec3){1.0f, 0.0f, 0.0f} : (af_vec3){0.0f, 1.0f, 0.0f};
+        af_vec3 axis = af_vec3_normalize(af_vec3_cross(a, ortho));
+        return (af_vec4){axis.x, axis.y, axis.z, 0.0f};
+    }
+    af_vec3 c = af_vec3_cross(a, b);
+    return af_quat_normalize((af_vec4){c.x, c.y, c.z, 1.0f + dot});
+}
+
+af_vec4 af_quat_nlerp(af_vec4 a, af_vec4 b, float t) {
+    a = af_quat_normalize(a);
+    b = af_quat_normalize(b);
+    if (af_vec4_dot(a, b) < 0.0f)
+        b = af_vec4_scale(b, -1.0f);
+    return af_quat_normalize(af_vec4_lerp(a, b, t));
+}
+
+af_vec4 af_quat_slerp(af_vec4 a, af_vec4 b, float t) {
+    a = af_quat_normalize(a);
+    b = af_quat_normalize(b);
+    float dot = af_vec4_dot(a, b);
+    if (dot < 0.0f) {
+        b = af_vec4_scale(b, -1.0f);
+        dot = -dot;
+    }
+    dot = fminf(1.0f, dot);
+    if (dot > 0.9995f)
+        return af_quat_normalize(af_vec4_lerp(a, b, t));
+    float angle = acosf(dot);
+    float sine = sinf(angle);
+    float wa = sinf((1.0f - t) * angle) / sine;
+    float wb = sinf(t * angle) / sine;
+    return af_quat_normalize(af_vec4_add(af_vec4_scale(a, wa), af_vec4_scale(b, wb)));
+}
+
+float af_quat_angle_between(af_vec4 a, af_vec4 b) {
+    a = af_quat_normalize(a);
+    b = af_quat_normalize(b);
+    float d = fabsf(af_clamp(af_vec4_dot(a, b), -1.0f, 1.0f));
+    return 2.0f * acosf(d);
+}

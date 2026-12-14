@@ -10,3 +10,12 @@ Expanded `engine/include/afterlight/math.h` and `engine/src/core/math.c` with a 
 - **2D / 3D / 4D vectors**: full `af_vec2_*` arithmetic (`add`, `sub`, `scale`, `dot`, `length`, `length_sq`, `distance`, `normalize`, `lerp`, `perp`), extended `af_vec3_*` (`mul`, `neg`, `length_sq`, `distance`, `distance_sq`, `lerp`, `min`, `max`, `clamp`, `reflect`, `project`), and `af_vec4_*` (`add`, `sub`, `scale`, `dot`, `length`, `normalize`, `lerp`).
 - **Matrix utilities**: `af_mat4_transpose`, `af_mat4_transform_point` (with homogeneous perspective divide), `af_mat4_transform_direction`, and right-handed Vulkan/Metal `[0, 1]`-depth `af_mat4_orthographic`.
 - **Verification**: `afterlight.math` passes with coverage of scalar, 2D/3D/4D vector, transpose, point/direction transform, and orthographic projection edge cases.
+
+## 2. Quaternion Algebra and Orientation Utilities
+
+Added complete `xyzw` quaternion algebra to `engine/include/afterlight/math.h` and `engine/src/core/math.c`:
+
+- **Core algebra**: `af_quat_identity`, `af_quat_normalize`, `af_quat_conjugate`, `af_quat_inverse`, `af_quat_mul`, `af_quat_rotate_vec3`, `af_quat_angle_between`.
+- **Conversions & orientation**: `af_quat_from_axis_angle`, `af_quat_to_axis_angle`, `af_quat_from_euler` / `af_quat_to_euler` (matching `Rz * Ry * Rx` scene transform order), `af_quat_to_mat4`, `af_quat_from_mat4` (Shepperd's method), `af_quat_look_rotation` (right-handed `-Z` forward), and `af_quat_from_to` (shortest-arc including antiparallel handling).
+- **Interpolation**: `af_quat_nlerp` and `af_quat_slerp` with shortest-hemisphere flip.
+- **Verification**: `afterlight.math` validates rotation round-trips, Euler/matrix equivalence, look rotation, antiparallel shortest-arc, and slerp/nlerp half-angles.

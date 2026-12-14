@@ -107,4 +107,25 @@ af_mat4 af_mat4_orthographic(float left, float right, float bottom, float top, f
 /* Degenerate direction/up vectors produce identity. */
 af_mat4 af_mat4_look_at(af_vec3 eye, af_vec3 target, af_vec3 up);
 
+/* Quaternion operations using xyzw layout (identity = {0, 0, 0, 1}). */
+af_vec4 af_quat_identity(void);
+af_vec4 af_quat_normalize(af_vec4 q);
+af_vec4 af_quat_conjugate(af_vec4 q);
+af_vec4 af_quat_inverse(af_vec4 q);
+af_vec4 af_quat_mul(af_vec4 a, af_vec4 b);
+af_vec3 af_quat_rotate_vec3(af_vec4 q, af_vec3 v);
+af_vec4 af_quat_from_axis_angle(af_vec3 axis, float radians);
+void af_quat_to_axis_angle(af_vec4 q, af_vec3 *axis, float *radians);
+af_vec4 af_quat_from_euler(af_vec3 radians);
+af_vec3 af_quat_to_euler(af_vec4 q);
+af_mat4 af_quat_to_mat4(af_vec4 q);
+af_vec4 af_quat_from_mat4(af_mat4 matrix);
+/* Right-handed look rotation aligning local -Z with forward and +Y with up. */
+af_vec4 af_quat_look_rotation(af_vec3 forward, af_vec3 up);
+/* Shortest-arc rotation mapping unit direction 'from' onto 'to'. */
+af_vec4 af_quat_from_to(af_vec3 from, af_vec3 to);
+af_vec4 af_quat_nlerp(af_vec4 a, af_vec4 b, float t);
+af_vec4 af_quat_slerp(af_vec4 a, af_vec4 b, float t);
+float af_quat_angle_between(af_vec4 a, af_vec4 b);
+
 #endif

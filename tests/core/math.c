@@ -166,6 +166,40 @@ int main(void) {
     af_mat4 bad_ortho = af_mat4_orthographic(5.0f, 5.0f, -1.0f, 1.0f, 0.1f, 10.0f);
     CHECK(bad_ortho.elements[0] == 0.0f);
 
-    puts("Afterlight math: vectors, scalar helpers, composition, rotations, view, projections passed.");
+    /* Quaternion algebra and conversions */
+    af_vec4 qi = af_quat_identity();
+    CHECK(near(qi.w, 1.0f) && near(qi.x, 0.0f));
+    af_vec4 qy = af_quat_from_axis_angle((af_vec3){0, 1, 0}, AF_PI * 0.5f);
+    af_vec3 qr = af_quat_rotate_vec3(qy, (af_vec3){1, 0, 0});
+    CHECK(near(qr.x, 0.0f) && near(qr.y, 0.0f) && near(qr.z, -1.0f));
+    af_vec4 qinv = af_quat_inverse(qy);
+    af_vec3 qr_back = af_quat_rotate_vec3(af_quat_mul(qinv, qy), (af_vec3){1, 2, 3});
+    CHECK(near(qr_back.x, 1.0f) && near(qr_back.y, 2.0f) && near(qr_back.z, 3.0f));
+    af_vec3 axis_out = {0};
+    float angle_out = 0.0f;
+    af_quat_to_axis_angle(qy, &axis_out, &angle_out);
+    CHECK(near(axis_out.y, 1.0f) && near(angle_out, AF_PI * 0.5f));
+    af_vec3 euler_in = {0.3f, -0.5f, 0.7f};
+    af_vec4 qe = af_quat_from_euler(euler_in);
+    af_mat4 me_from_q = af_quat_to_mat4(qe);
+    af_mat4 me_direct = af_transform_matrix((af_transform){.rotation = euler_in, .scale = {1, 1, 1}});
+    for (int i = 0; i < 16; ++i)
+        CHECK(near(me_from_q.elements[i], me_direct.elements[i]));
+    af_vec3 euler_out = af_quat_to_euler(qe);
+    CHECK(near(euler_out.x, euler_in.x) && near(euler_out.y, euler_in.y) && near(euler_out.z, euler_in.z));
+    af_vec4 q_roundtrip = af_quat_from_mat4(me_from_q);
+    CHECK(af_quat_angle_between(qe, q_roundtrip) < 1e-4f);
+    af_vec4 qlook = af_quat_look_rotation((af_vec3){1, 0, 0}, (af_vec3){0, 1, 0});
+    af_vec3 looked = af_quat_rotate_vec3(qlook, (af_vec3){0, 0, -1});
+    CHECK(near(looked.x, 1.0f) && near(looked.y, 0.0f) && near(looked.z, 0.0f));
+    af_vec4 qft = af_quat_from_to((af_vec3){1, 0, 0}, (af_vec3){-1, 0, 0});
+    af_vec3 flipped = af_quat_rotate_vec3(qft, (af_vec3){1, 0, 0});
+    CHECK(near(flipped.x, -1.0f) && near(flipped.y, 0.0f) && near(flipped.z, 0.0f));
+    af_vec4 qmid = af_quat_slerp(qi, qy, 0.5f);
+    CHECK(near(af_quat_angle_between(qi, qmid), AF_PI * 0.25f));
+    af_vec4 qnmid = af_quat_nlerp(qi, qy, 0.5f);
+    CHECK(near(af_quat_angle_between(qi, qnmid), AF_PI * 0.25f));
+
+    puts("Afterlight math: vectors, scalar helpers, quaternions, composition, rotations, view, projections passed.");
     return 0;
 }
