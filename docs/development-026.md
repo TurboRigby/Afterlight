@@ -37,3 +37,11 @@ Added `engine/include/afterlight/spline.h` and `engine/src/core/spline.c`:
 - **Catmull-Rom 3D splines**: `af_spline_create` / `af_spline_destroy` supporting open and closed loops with configurable tension and live control-point editing (`af_spline_set_point`).
 - **Arc-length parametrization & frames**: Precomputed arc-length lookup table with binary-search `af_spline_distance_to_t`, constant-speed `af_spline_sample_distance`, orthonormal tangent/right/up Frenet frames, and golden-section refined `af_spline_closest_point`.
 - **Verification**: New `afterlight.spline` CTest suite passes.
+
+## 5. Deterministic Seeded PRNG and Procedural Noise Library
+
+Added `engine/include/afterlight/noise.h` and `engine/src/core/noise.c`:
+
+- **Seeded PRNG (`af_rng`)**: Xoshiro256** generator initialized via SplitMix64 with uniform float/integer ranges, probability coin-flip, Box–Muller Gaussian, uniform unit disk, and uniform unit sphere sampling.
+- **Procedural noise**: 2D and 3D value noise (`af_noise_value2/3`), gradient Perlin noise (`af_noise_perlin2/3`), multi-octave FBM (`af_noise_fbm2/3`), ridged multifractal (`af_noise_ridged2`), and 2D Worley cellular F1/F2 distance (`af_noise_worley2`).
+- **Verification**: New `afterlight.noise` CTest suite verifies determinism, ranges, distributions, and spatial continuity.

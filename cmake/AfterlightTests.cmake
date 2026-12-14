@@ -669,6 +669,7 @@ if(BUILD_TESTING)
     # 0.26 Core, Geometry, Gameplay, AI, Animation, Audio & Tooling tests
     afterlight_add_test(afterlight_bounds_test afterlight.bounds SOURCES tests/core/bounds.c)
     afterlight_add_test(afterlight_spline_test afterlight.spline SOURCES tests/core/spline.c)
+    afterlight_add_test(afterlight_noise_test afterlight.noise SOURCES tests/core/noise.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.
