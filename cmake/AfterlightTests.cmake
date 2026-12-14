@@ -686,6 +686,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_vehicle_test afterlight.vehicle SOURCES tests/physics/vehicle.c)
     afterlight_add_test(afterlight_ballistics_test afterlight.ballistics SOURCES tests/physics/ballistics.c)
     afterlight_add_test(afterlight_character_moves_test afterlight.character_moves SOURCES tests/gameplay/character_moves.c)
+    afterlight_add_test(afterlight_gameplay_systems_test afterlight.gameplay_systems SOURCES tests/gameplay/gameplay_systems.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

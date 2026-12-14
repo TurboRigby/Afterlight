@@ -248,3 +248,12 @@ Expanded `engine/include/afterlight/third_person.h` and `engine/src/gameplay/thi
 - **Lock-on tracking (`af_third_person_lock_on`)**: Smoothly damps orbit yaw and pitch toward a target world position.
 - **Cone target picker (`af_third_person_pick_lock_target`)**: Selects the best tagged visible object inside the camera's forward cone weighted by angle and distance.
 - **Verification**: `afterlight.third_person` passes.
+
+## 30. Reusable Inventory, Attribute Modifier Stack and Ability Cooldown Manager
+
+Added `engine/include/afterlight/gameplay_systems.h` and `engine/src/gameplay/gameplay_systems.c`:
+
+- **Inventory (`af_inventory`)**: Slot- and weight-bounded stacking item container (`af_inventory_add`, `af_inventory_remove`, `af_inventory_count`, `af_inventory_total_weight`).
+- **Attribute modifiers (`af_stat`)**: Base + additive + multiplicative + post-additive modifier stack with clamping and timed buff expiration (`af_stat_tick`).
+- **Multi-charge abilities (`af_ability_set`)**: Cooldown and charge recharge tracker (`af_ability_register`, `af_ability_trigger`, `af_ability_tick`, `af_ability_progress`).
+- **Verification**: New `afterlight.gameplay_systems` CTest suite passes.

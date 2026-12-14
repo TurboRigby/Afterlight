@@ -232,6 +232,7 @@ add_library(afterlight STATIC
     engine/src/gameplay/character.c
     engine/src/gameplay/game_host.c
     engine/src/gameplay/gameplay.c
+    engine/src/gameplay/gameplay_systems.c
     engine/src/gameplay/locomotion.c
     engine/src/gameplay/locomotion_player.c
     engine/src/gameplay/nav.c
