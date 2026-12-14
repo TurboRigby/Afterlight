@@ -28,3 +28,12 @@ Added `engine/include/afterlight/bounds.h` and `engine/src/core/bounds.c`:
 - **Planes & Rays**: `af_plane` signed distance, slab `af_ray_intersect_aabb`, analytic `af_ray_intersect_sphere`, `af_ray_intersect_plane`, and Möller–Trumbore `af_ray_intersect_triangle` with barycentric coordinates.
 - **Frustum culling**: Gribb–Hartmann plane extraction (`af_frustum_from_view_proj`) calibrated for Vulkan/Metal `[0, 1]` depth and Y-flipped clip space, with point, sphere, and AABB culling tests.
 - **Verification**: New `afterlight.bounds` CTest suite passes.
+
+## 4. 3D Catmull-Rom and Cubic Bezier Spline Curves
+
+Added `engine/include/afterlight/spline.h` and `engine/src/core/spline.c`:
+
+- **Cubic Bezier**: `af_bezier3_eval` and normalized `af_bezier3_tangent`.
+- **Catmull-Rom 3D splines**: `af_spline_create` / `af_spline_destroy` supporting open and closed loops with configurable tension and live control-point editing (`af_spline_set_point`).
+- **Arc-length parametrization & frames**: Precomputed arc-length lookup table with binary-search `af_spline_distance_to_t`, constant-speed `af_spline_sample_distance`, orthonormal tangent/right/up Frenet frames, and golden-section refined `af_spline_closest_point`.
+- **Verification**: New `afterlight.spline` CTest suite passes.

@@ -186,6 +186,7 @@ add_library(afterlight STATIC
     engine/src/core/jobs.c
     engine/src/core/math.c
     engine/src/core/simulation.c
+    engine/src/core/spline.c
     # Assets
     engine/src/assets/asset.c
     engine/src/assets/asset_watch.c
