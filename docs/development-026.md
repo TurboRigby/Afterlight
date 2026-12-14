@@ -382,3 +382,10 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 
 - Added [save_slot.h](../engine/include/afterlight/save_slot.h) and [save_slot.c](../engine/src/scene/save_slot.c) implementing a portable little-endian binary save-slot envelope (`AFSV` v1) with dual SHA-256 verification (payload digest + full header-and-payload envelope digest), path-traversal slot ID sanitization, atomic `.tmp`-to-primary writes with `.bak` rotation, automatic `.bak` fallback recovery on primary corruption, metadata-only peeking, and newest-first slot directory enumeration via `SDL_EnumerateDirectory`.
 - Added automated test coverage in [save_slot.c](../tests/scene/save_slot.c) (`afterlight.save_slot`) verifying slot ID validation, write/read round-trips, newest-first listing, bit-flip corruption detection, and automatic `.bak` rollback recovery.
+
+## 48. Linear Scratch Arena & Generational Handle Slot-Map Allocators
+
+- Added [arena.h](../engine/include/afterlight/arena.h) and [arena.c](../engine/src/core/arena.c) implementing two foundational memory/ID primitives:
+  - `af_arena`: pointer-stable chained linear scratch arena supporting arbitrary power-of-two alignment (`af_arena_alloc_aligned`, `af_arena_calloc_aligned`), `af_arena_strdup`, scoped checkpoints (`af_arena_mark`/`af_arena_rewind`), warm block reuse, and `af_arena_reset`.
+  - `af_handle_pool`: O(1) auto-growing ABA-safe generational handle allocator (`af_handle` index + non-zero generation counter) with double-free rejection and full invalidation on `af_handle_pool_clear`.
+- Added automated test coverage in [arena.c](../tests/core/arena.c) (`afterlight.arena`) validating 64-byte alignment, pointer stability across block growth, checkpoint rewind with warm reuse, and ABA generation safety on recycled handle slots.
