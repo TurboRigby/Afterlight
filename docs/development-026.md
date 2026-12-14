@@ -181,3 +181,11 @@ Added `engine/include/afterlight/nav.h` and `engine/src/gameplay/nav.c`:
 - **Navigation grid (`af_nav_grid`)**: Binary-heap A* on 2D XZ grids with per-cell walkability, traversal cost, Y elevation, diagonal corner-clipping prevention, Bresenham line-of-sight path smoothing, and direct terrain slope baking (`af_nav_grid_bake_landscape`).
 - **3D Waypoint graph (`af_nav_graph`)**: Arbitrary weighted directed/bidirectional waypoint graphs with nearest-node lookup and Euclidean-heuristic A*.
 - **Verification**: New `afterlight.nav` CTest suite passes.
+
+## 22. Autonomous Steering Behaviors and Flocking (Boids)
+
+Added `engine/include/afterlight/steering.h` and `engine/src/gameplay/steering.c`:
+
+- **Core steering behaviors**: `af_steer_seek`, `af_steer_flee`, `af_steer_arrive`, `af_steer_pursue`, `af_steer_evade`, seeded `af_steer_wander_xz`, `af_steer_follow_spline`, `af_steer_avoid_spheres`, and Reynolds boids `af_steer_flock` (separation, alignment, cohesion).
+- **Integration**: `af_steer_integrate` with force/speed clamping and optional XZ-plane locking.
+- **Verification**: New `afterlight.steering` CTest suite passes.
