@@ -501,3 +501,264 @@ bool af_scene_raycast(const af_scene *scene, af_vec3 origin, af_vec3 direction, 
     }
     return found;
 }
+
+static bool raycast_single_collider(af_world_collider target, af_vec3 origin, af_vec3 direction, float maximum,
+                                    af_collision_hit *out) {
+    if (target.type == AF_COLLIDER_MESH)
+        return tc_mesh_ray(target, origin, direction, maximum, out);
+    float t = FLT_MAX;
+    af_vec3 normal = af_vec3_scale(direction, -1.0f);
+    bool hit = false;
+    if (target.type == AF_COLLIDER_BOX) {
+        af_vec3 p = box_local(target, origin);
+        float o[] = {p.x, p.y, p.z};
+        float d[] = {af_vec3_dot(direction, target.axes[0]), af_vec3_dot(direction, target.axes[1]),
+                     af_vec3_dot(direction, target.axes[2])};
+        float h[] = {target.half_extents.x, target.half_extents.y, target.half_extents.z};
+        float near = 0.0f, far = maximum;
+        hit = true;
+        for (unsigned k = 0; k < 3; ++k) {
+            if (fabsf(d[k]) < 1e-9f) {
+                if (o[k] < -h[k] || o[k] > h[k])
+                    hit = false;
+                continue;
+            }
+            float a = (-h[k] - o[k]) / d[k], b = (h[k] - o[k]) / d[k];
+            af_vec3 n = af_vec3_scale(target.axes[k], d[k] > 0.0f ? -1.0f : 1.0f);
+            if (a > b) {
+                float temp = a;
+                a = b;
+                b = temp;
+            }
+            if (a > near) {
+                near = a;
+                normal = n;
+            }
+            far = fminf(far, b);
+            if (near > far)
+                hit = false;
+        }
+        t = near;
+    } else if (target.type == AF_COLLIDER_SPHERE) {
+        hit = ray_sphere(origin, direction, target.center, target.radius, &t);
+        if (hit && t > 0.0f)
+            normal = safe_normal(af_vec3_sub(af_vec3_add(origin, af_vec3_scale(direction, t)), target.center));
+    } else {
+        af_vec3 closest = closest_segment(target.a, target.b, origin);
+        if (af_vec3_length(af_vec3_sub(origin, closest)) <= target.radius) {
+            hit = true;
+            t = 0.0f;
+        } else {
+            af_vec3 ba = af_vec3_sub(target.b, target.a), oa = af_vec3_sub(origin, target.a);
+            float bb = af_vec3_dot(ba, ba), bd = af_vec3_dot(ba, direction), bo = af_vec3_dot(ba, oa);
+            float a = bb - bd * bd, b = bb * af_vec3_dot(direction, oa) - bo * bd;
+            float c = bb * af_vec3_dot(oa, oa) - bo * bo - target.radius * target.radius * bb;
+            float disc = b * b - a * c;
+            if (a > 1e-10f && disc >= 0.0f) {
+                float candidate = (-b - sqrtf(disc)) / a, y = bo + candidate * bd;
+                if (candidate >= 0.0f && y >= 0.0f && y <= bb) {
+                    t = candidate;
+                    hit = true;
+                }
+            }
+            float cap;
+            if (ray_sphere(origin, direction, target.a, target.radius, &cap) && cap < t) {
+                t = cap;
+                hit = true;
+            }
+            if (ray_sphere(origin, direction, target.b, target.radius, &cap) && cap < t) {
+                t = cap;
+                hit = true;
+            }
+            if (hit) {
+                af_vec3 p = af_vec3_add(origin, af_vec3_scale(direction, t));
+                normal = safe_normal(af_vec3_sub(p, closest_segment(target.a, target.b, p)));
+            }
+        }
+    }
+    if (!hit || t > maximum)
+        return false;
+    *out = (af_collision_hit){.object = target.object,
+                              .part = target.part,
+                              .point = af_vec3_add(origin, af_vec3_scale(direction, t)),
+                              .normal = normal,
+                              .distance = t,
+                              .fraction = maximum > 1e-8f ? (t / maximum) : 0.0f,
+                              .trigger = target.trigger};
+    return true;
+}
+
+size_t af_scene_raycast_all(const af_scene *scene, af_vec3 origin, af_vec3 direction, float maximum,
+                            af_query_filter filter, af_collision_hit *hits, size_t capacity) {
+    float length = af_vec3_length(direction);
+    if (!scene || !finite3(origin) || !finite3(direction) || !isfinite(length) || length < 1e-7f ||
+        !isfinite(maximum) || maximum < 0.0f)
+        return 0u;
+    direction = af_vec3_scale(direction, 1.0f / length);
+    size_t total = 0u;
+    af_collision_iterator iterator = {0};
+    af_world_collider target;
+    while (af_collision_next(scene, &iterator, &target)) {
+        if (!matches(target, filter))
+            continue;
+        af_collision_hit hit = {0};
+        if (!raycast_single_collider(target, origin, direction, maximum, &hit))
+            continue;
+        total++;
+        if (hits && capacity > 0u) {
+            /* Insertion sort into bounded output array by ascending distance. */
+            size_t stored = total <= capacity ? total : capacity;
+            size_t pos = stored - 1u;
+            if (total > capacity) {
+                if (hit.distance >= hits[capacity - 1u].distance)
+                    continue;
+                pos = capacity - 1u;
+            }
+            while (pos > 0u && hits[pos - 1u].distance > hit.distance) {
+                hits[pos] = hits[pos - 1u];
+                pos--;
+            }
+            hits[pos] = hit;
+        }
+    }
+    return total;
+}
+
+bool af_scene_sweep_sphere(const af_scene *scene, af_vec3 center, float radius, af_vec3 displacement, float skin,
+                           af_query_filter filter, af_collision_hit *hit) {
+    return af_scene_sweep_capsule(scene, center, radius, 0.0f, displacement, skin, filter, hit);
+}
+
+static bool aabb_overlap_world_collider(af_vec3 box_center, af_vec3 box_half, af_world_collider target,
+                                        af_collision_hit *out) {
+    af_vec3 bmin = af_vec3_sub(box_center, box_half);
+    af_vec3 bmax = af_vec3_add(box_center, box_half);
+    if (target.type == AF_COLLIDER_SPHERE) {
+        af_vec3 c = af_vec3_clamp(target.center, bmin, bmax);
+        af_vec3 diff = af_vec3_sub(c, target.center);
+        float d = af_vec3_length(diff);
+        if (d > target.radius)
+            return false;
+        *out = (af_collision_hit){.object = target.object,
+                                  .part = target.part,
+                                  .point = c,
+                                  .normal = d > 1e-6f ? af_vec3_scale(diff, 1.0f / d) : (af_vec3){0, 1, 0},
+                                  .penetration = target.radius - d,
+                                  .trigger = target.trigger};
+        return true;
+    }
+    if (target.type == AF_COLLIDER_CAPSULE) {
+        af_vec3 seg_pt = closest_segment(target.a, target.b, box_center);
+        af_vec3 c = af_vec3_clamp(seg_pt, bmin, bmax);
+        seg_pt = closest_segment(target.a, target.b, c);
+        c = af_vec3_clamp(seg_pt, bmin, bmax);
+        af_vec3 diff = af_vec3_sub(c, seg_pt);
+        float d = af_vec3_length(diff);
+        if (d > target.radius)
+            return false;
+        *out = (af_collision_hit){.object = target.object,
+                                  .part = target.part,
+                                  .point = c,
+                                  .normal = d > 1e-6f ? af_vec3_scale(diff, 1.0f / d) : (af_vec3){0, 1, 0},
+                                  .penetration = target.radius - d,
+                                  .trigger = target.trigger};
+        return true;
+    }
+    if (target.type == AF_COLLIDER_BOX) {
+        /* World-space conservative AABB vs OBB SAT along the 6 face normals. */
+        const af_vec3 world_axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        af_vec3 delta = af_vec3_sub(box_center, target.center);
+        float min_overlap = FLT_MAX;
+        af_vec3 best_axis = {0, 1, 0};
+        for (int i = 0; i < 3; ++i) {
+            af_vec3 ax = world_axes[i];
+            float ra = (&box_half.x)[i];
+            float rb = fabsf(af_vec3_dot(target.axes[0], ax)) * target.half_extents.x +
+                       fabsf(af_vec3_dot(target.axes[1], ax)) * target.half_extents.y +
+                       fabsf(af_vec3_dot(target.axes[2], ax)) * target.half_extents.z;
+            float dist = af_vec3_dot(delta, ax);
+            float ov = ra + rb - fabsf(dist);
+            if (ov < 0.0f)
+                return false;
+            if (ov < min_overlap) {
+                min_overlap = ov;
+                best_axis = dist >= 0.0f ? ax : af_vec3_scale(ax, -1.0f);
+            }
+        }
+        for (int i = 0; i < 3; ++i) {
+            af_vec3 ax = target.axes[i];
+            float ra = fabsf(ax.x) * box_half.x + fabsf(ax.y) * box_half.y + fabsf(ax.z) * box_half.z;
+            float rb = (&target.half_extents.x)[i];
+            float dist = af_vec3_dot(delta, ax);
+            float ov = ra + rb - fabsf(dist);
+            if (ov < 0.0f)
+                return false;
+            if (ov < min_overlap) {
+                min_overlap = ov;
+                best_axis = dist >= 0.0f ? ax : af_vec3_scale(ax, -1.0f);
+            }
+        }
+        *out = (af_collision_hit){.object = target.object,
+                                  .part = target.part,
+                                  .point = af_vec3_clamp(target.center, bmin, bmax),
+                                  .normal = best_axis,
+                                  .penetration = min_overlap,
+                                  .trigger = target.trigger};
+        return true;
+    }
+    /* Mesh fallback: enclosing sphere check. */
+    float r = af_vec3_length(box_half);
+    af_collision_hit hit = {0};
+    if (tc_mesh_distance(target, box_center, r, 0.0f, &hit) <= 0.0f) {
+        *out = hit;
+        return true;
+    }
+    return false;
+}
+
+size_t af_scene_overlap_aabb(const af_scene *scene, af_vec3 center, af_vec3 half_extents, af_query_filter filter,
+                             af_collision_hit *hits, size_t capacity) {
+    if (!scene || !finite3(center) || !finite3(half_extents) || half_extents.x < 0.0f || half_extents.y < 0.0f ||
+        half_extents.z < 0.0f)
+        return 0u;
+    size_t total = 0u;
+    af_collision_iterator iterator = {0};
+    af_world_collider target;
+    while (af_collision_next(scene, &iterator, &target)) {
+        if (!matches(target, filter))
+            continue;
+        af_collision_hit hit = {0};
+        if (aabb_overlap_world_collider(center, half_extents, target, &hit)) {
+            if (hits && total < capacity)
+                hits[total] = hit;
+            total++;
+        }
+    }
+    return total;
+}
+
+bool af_scene_closest_point(const af_scene *scene, af_vec3 point, af_query_filter filter, af_collision_hit *out) {
+    if (!scene || !out || !finite3(point))
+        return false;
+    bool found = false;
+    float best_dist = FLT_MAX;
+    af_collision_hit best = {0};
+    af_collision_iterator iterator = {0};
+    af_world_collider target;
+    while (af_collision_next(scene, &iterator, &target)) {
+        if (!matches(target, filter) || target.type == AF_COLLIDER_MESH)
+            continue;
+        af_collision_hit hit = {0};
+        float dist = af_collision_capsule_distance(target, point, 0.0f, 0.0f, &hit);
+        if (dist < best_dist) {
+            best_dist = dist;
+            hit.distance = fmaxf(0.0f, dist);
+            hit.penetration = dist < 0.0f ? -dist : 0.0f;
+            best = hit;
+            found = true;
+        }
+    }
+    if (found)
+        *out = best;
+    return found;
+}

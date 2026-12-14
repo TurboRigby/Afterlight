@@ -104,3 +104,13 @@ Added `af_scene_duplicate_object` and `af_scene_duplicate_hierarchy` to `engine/
 - **Single duplication**: Clones an object's transform, visibility, material, collider, gameplay, animation, rig, rigid body, tag, and parent link under a fresh object ID.
 - **Hierarchy duplication**: Clones an entire parent-child subtree atomically (rolling back on allocation failure) and remaps all internal `parent` and `model.root` references to the cloned IDs.
 - **Verification**: `afterlight.scene_queries` verifies both single-node and multi-child subtree duplication with parent/descendant isolation.
+
+## 13. Multi-Hit Scene Raycast, Sphere Sweep, AABB Overlap and Closest-Point Queries
+
+Expanded `engine/include/afterlight/collision.h` and `engine/src/physics/collision.c`:
+
+- **Multi-hit raycast (`af_scene_raycast_all`)**: Returns all matching collider intersections sorted by ascending distance (preserving nearest hits when output capacity is bounded).
+- **Sphere sweep (`af_scene_sweep_sphere`)**: Sweeps a sphere against scene colliders with skin tolerance.
+- **AABB overlap (`af_scene_overlap_aabb`)**: Tests an axis-aligned query box against box (SAT), sphere, capsule, and mesh colliders.
+- **Closest point (`af_scene_closest_point`)**: Computes the nearest surface point and signed distance across all matching scene colliders.
+- **Verification**: New `afterlight.spatial_queries` CTest suite passes.

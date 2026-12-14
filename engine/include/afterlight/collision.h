@@ -56,13 +56,22 @@ af_query_filter af_query_filter_default(void);
 bool af_scene_world_collider(const struct af_scene *scene, uint64_t object, af_world_collider *out);
 bool af_scene_raycast(const struct af_scene *scene, af_vec3 origin, af_vec3 direction, float distance,
                       af_query_filter filter, af_collision_hit *hit);
+/* Multi-hit raycast sorted by ascending distance. Returns total hits even when capacity is smaller. */
+size_t af_scene_raycast_all(const struct af_scene *scene, af_vec3 origin, af_vec3 direction, float distance,
+                            af_query_filter filter, af_collision_hit *hits, size_t capacity);
 /* Query capsules are upright in world Y. Returns total count even when output capacity is smaller. */
 size_t af_scene_overlap_capsule(const struct af_scene *scene, af_vec3 center, float radius, float half_height,
                                 af_query_filter filter, af_collision_hit *hits, size_t capacity);
 size_t af_scene_overlap_sphere(const struct af_scene *scene, af_vec3 center, float radius, af_query_filter filter,
                                af_collision_hit *hits, size_t capacity);
+size_t af_scene_overlap_aabb(const struct af_scene *scene, af_vec3 center, af_vec3 half_extents, af_query_filter filter,
+                             af_collision_hit *hits, size_t capacity);
 bool af_collider_sweep_sphere(af_world_collider, af_vec3 center, float radius, af_vec3 displacement, float skin,
                               af_collision_hit *);
+bool af_scene_sweep_sphere(const struct af_scene *scene, af_vec3 center, float radius, af_vec3 displacement, float skin,
+                           af_query_filter filter, af_collision_hit *hit);
 bool af_scene_sweep_capsule(const struct af_scene *scene, af_vec3 center, float radius, float half_height,
                             af_vec3 displacement, float skin, af_query_filter filter, af_collision_hit *hit);
+/* Finds the closest surface point across all matching colliders in the scene. */
+bool af_scene_closest_point(const struct af_scene *scene, af_vec3 point, af_query_filter filter, af_collision_hit *out);
 #endif
