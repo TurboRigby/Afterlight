@@ -377,3 +377,8 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 
 - Added [log.h](../engine/include/afterlight/log.h) and [log.c](../engine/src/core/log.c) providing a mutex-synchronized (`SDL_Mutex`) structured logger with `TRACE`/`DEBUG`/`INFO`/`WARN`/`ERROR` severities, custom sink callbacks, category tags, monotonic sequence IDs, per-level counters, and a bounded in-memory ring buffer queryable in chronological order (`af_logger_snapshot`) for editor/debug consoles.
 - Added automated test coverage in [log.c](../tests/core/log.c) (`afterlight.log`) verifying minimum-level filtering, ring-buffer wrap-around ordering, category/severity snapshot filtering, sink callbacks, and 4-thread concurrent logging integrity.
+
+## 47. Atomic Checksummed Multi-Slot Save-Game Manager
+
+- Added [save_slot.h](../engine/include/afterlight/save_slot.h) and [save_slot.c](../engine/src/scene/save_slot.c) implementing a portable little-endian binary save-slot envelope (`AFSV` v1) with dual SHA-256 verification (payload digest + full header-and-payload envelope digest), path-traversal slot ID sanitization, atomic `.tmp`-to-primary writes with `.bak` rotation, automatic `.bak` fallback recovery on primary corruption, metadata-only peeking, and newest-first slot directory enumeration via `SDL_EnumerateDirectory`.
+- Added automated test coverage in [save_slot.c](../tests/scene/save_slot.c) (`afterlight.save_slot`) verifying slot ID validation, write/read round-trips, newest-first listing, bit-flip corruption detection, and automatic `.bak` rollback recovery.

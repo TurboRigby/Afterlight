@@ -702,6 +702,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_color_test afterlight.color SOURCES tests/core/color.c)
     afterlight_add_test(afterlight_hash_test afterlight.hash SOURCES tests/core/hash.c)
     afterlight_add_test(afterlight_log_test afterlight.log SOURCES tests/core/log.c LIBS Afterlight::Engine SDL3::SDL3)
+    afterlight_add_test(afterlight_save_slot_test afterlight.save_slot SOURCES tests/scene/save_slot.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.
