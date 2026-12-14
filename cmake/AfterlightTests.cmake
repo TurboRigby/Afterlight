@@ -690,6 +690,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_ik_test afterlight.ik SOURCES tests/animation/ik.c)
     afterlight_add_test(afterlight_animation_blend_test afterlight.animation_blend SOURCES tests/animation/animation_blend.c)
     afterlight_add_test(afterlight_particles_test afterlight.particles SOURCES tests/gameplay/particles.c)
+    afterlight_add_test(afterlight_audio_dsp_test afterlight.audio_dsp SOURCES tests/core/audio_dsp.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

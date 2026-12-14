@@ -283,3 +283,12 @@ Added `engine/include/afterlight/particles.h` and `engine/src/gameplay/particles
 - **Emitter framework (`af_particle_system`)**: Seeded Xoshiro256** pool-based 3D particle simulation supporting Point, Sphere, Cone, and Box emitter shapes, continuous rate and one-shot bursts, gravity, drag, wind scaling, 3D Perlin turbulence, and linear size/color/alpha curves over lifetime.
 - **Billboard mesh generation (`af_particles_build_billboards`)**: Back-to-front depth-sorted camera-facing quads emitted into an `af_mesh_buffer` directly uploadable via `af_engine_upload_mesh` on both Vulkan and Metal.
 - **Verification**: New `afterlight.particles` CTest suite passes.
+
+## 34. Real-Time Audio DSP Effects: Biquad Filters, Stereo Delay and Algorithmic Reverb
+
+Added `engine/include/afterlight/audio_dsp.h` and `engine/src/audio/audio_dsp.c`:
+
+- **Biquad filter (`af_dsp_biquad`)**: Direct-Form II Transposed stereo low-pass, high-pass, band-pass, and notch filters.
+- **Feedback delay (`af_dsp_delay`)**: Stereo circular-buffer echo line with configurable delay time, feedback, and wet/dry mix.
+- **Algorithmic reverb (`af_dsp_reverb`)**: Stereo-decorrelated 4-comb + 2-allpass Schroeder/Freeverb-style reverb with room size, HF damping, and wet/dry controls.
+- **Verification**: New `afterlight.audio_dsp` CTest suite verifies frequency attenuation, exact echo timing, and decorrelated stereo reverb tails.

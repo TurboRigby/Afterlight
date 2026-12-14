@@ -197,6 +197,7 @@ add_library(afterlight STATIC
     # Audio
     engine/src/audio/audio.c
     engine/src/audio/audio_codec.c
+    engine/src/audio/audio_dsp.c
     # Animation
     engine/src/animation/animation.c
     engine/src/animation/animation_asset.c
