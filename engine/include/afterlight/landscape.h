@@ -158,8 +158,14 @@ bool af_landscape_paint_layer(af_landscape *landscape, af_vec3 center, float rad
 bool af_landscape_auto_paint_slopes(af_landscape *landscape, size_t rock_layer, float min_slope_rad, size_t sand_layer,
                                     float max_height);
 
-/* Heightmaps */
+/* Heightmaps & Procedural Erosion */
 bool af_landscape_generate_procedural_hills(af_landscape *landscape, float scale, float amplitude, uint32_t seed);
+bool af_landscape_generate_fbm(af_landscape *landscape, float frequency, float amplitude, int octaves, float lacunarity,
+                               float gain, bool ridged, uint32_t seed);
+bool af_landscape_erode_thermal(af_landscape *landscape, uint32_t iterations, float talus_angle_rad, float rate);
+bool af_landscape_erode_hydraulic(af_landscape *landscape, uint32_t droplets, float erosion_rate, float deposition_rate,
+                                  float evaporation, uint32_t seed);
+bool af_landscape_terrace(af_landscape *landscape, float step_height, float sharpness);
 bool af_landscape_import_heightmap(af_landscape *landscape, const float *heights, uint32_t width, uint32_t height,
                                    float min_h, float max_h);
 bool af_landscape_export_heightmap(const af_landscape *landscape, float *out_heights, uint32_t width, uint32_t height);

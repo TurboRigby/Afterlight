@@ -139,3 +139,13 @@ Expanded `engine/include/afterlight/scene.h`, `engine/src/scene/scene.c`, and `e
 - **32-bit layer masks**: Added `layer_mask` (default `UINT32_MAX`) to `af_scene_object` with `af_scene_set_object_layer_mask`, propagated by duplication and persisted optionally as `"layer_mask"` in v30 scene JSON via a generalized `exact_fields_opt` validator.
 - **Layer & proximity queries**: Added `af_scene_find_by_layer` and distance-sorted `af_scene_find_in_radius` with layer-mask filtering.
 - **Verification**: Both `afterlight.scene_queries` and `afterlight.scene_io` pass.
+
+## 17. Terrain FBM Synthesis, Thermal/Hydraulic Erosion and Terracing
+
+Added `engine/src/scene/landscape_erosion.c` and declarations in `engine/include/afterlight/landscape.h`:
+
+- **FBM & Ridged heightfields (`af_landscape_generate_fbm`)**: Multi-octave Perlin or ridged multifractal terrain generation directly on COW-safe chunk grids.
+- **Thermal erosion (`af_landscape_erode_thermal`)**: Iterative talus-angle slump relaxation across chunk seams that preserves mass while smoothing cliffs above the repose angle.
+- **Hydraulic erosion (`af_landscape_erode_hydraulic`)**: Deterministic droplet-based erosion and sediment deposition with bilinear height/gradient sampling.
+- **Terracing (`af_landscape_terrace`)**: Smooth stepped plateau quantization with configurable step height and sharpness.
+- **Verification**: New `afterlight.landscape_erosion` CTest suite passes.

@@ -213,6 +213,7 @@ add_library(afterlight STATIC
     # Scene
     engine/src/scene/atmosphere.c
     engine/src/scene/landscape.c
+    engine/src/scene/landscape_erosion.c
     engine/src/scene/landscape_io.c
     engine/src/scene/prefab.c
     engine/src/scene/project.c

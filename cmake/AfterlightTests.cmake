@@ -677,6 +677,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_spatial_queries_test afterlight.spatial_queries SOURCES tests/physics/spatial_queries.c)
     afterlight_add_test(afterlight_atmosphere_test afterlight.atmosphere SOURCES tests/scene/atmosphere.c)
     afterlight_add_test(afterlight_scene_audit_test afterlight.scene_audit SOURCES tests/scene/scene_audit.c)
+    afterlight_add_test(afterlight_landscape_erosion_test afterlight.landscape_erosion SOURCES tests/scene/landscape_erosion.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.
