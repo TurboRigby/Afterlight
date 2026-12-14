@@ -45,3 +45,11 @@ Added `engine/include/afterlight/noise.h` and `engine/src/core/noise.c`:
 - **Seeded PRNG (`af_rng`)**: Xoshiro256** generator initialized via SplitMix64 with uniform float/integer ranges, probability coin-flip, Box–Muller Gaussian, uniform unit disk, and uniform unit sphere sampling.
 - **Procedural noise**: 2D and 3D value noise (`af_noise_value2/3`), gradient Perlin noise (`af_noise_perlin2/3`), multi-octave FBM (`af_noise_fbm2/3`), ridged multifractal (`af_noise_ridged2`), and 2D Worley cellular F1/F2 distance (`af_noise_worley2`).
 - **Verification**: New `afterlight.noise` CTest suite verifies determinism, ranges, distributions, and spatial continuity.
+
+## 6. Procedural Mesh Primitives Generator and Mesh Utilities
+
+Added `engine/include/afterlight/mesh_gen.h` and `engine/src/geometry/mesh_gen.c`:
+
+- **Primitive builders**: `af_mesh_gen_box`, `af_mesh_gen_plane`, `af_mesh_gen_uv_sphere`, `af_mesh_gen_cylinder`, `af_mesh_gen_cone`, `af_mesh_gen_capsule`, and `af_mesh_gen_torus`, emitting `af_mesh_buffer` buffers directly viewable as `af_mesh_data` for `af_engine_upload_mesh`.
+- **Geometry utilities**: `af_mesh_compute_aabb`, area-weighted smooth `af_mesh_recompute_normals`, inverse-transpose-aware `af_mesh_transform`, and multi-mesh `af_mesh_merge`.
+- **Verification**: New `afterlight.mesh_gen` CTest suite verifies winding, index bounds, unit normals, AABBs, transforms, and merging across all 7 primitives.

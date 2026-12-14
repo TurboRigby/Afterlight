@@ -208,6 +208,7 @@ add_library(afterlight STATIC
     engine/src/geometry/cluster.c
     engine/src/geometry/cluster_lod.c
     engine/src/geometry/cluster_stream.c
+    engine/src/geometry/mesh_gen.c
     # Scene
     engine/src/scene/landscape.c
     engine/src/scene/landscape_io.c

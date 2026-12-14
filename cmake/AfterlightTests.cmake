@@ -670,6 +670,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_bounds_test afterlight.bounds SOURCES tests/core/bounds.c)
     afterlight_add_test(afterlight_spline_test afterlight.spline SOURCES tests/core/spline.c)
     afterlight_add_test(afterlight_noise_test afterlight.noise SOURCES tests/core/noise.c)
+    afterlight_add_test(afterlight_mesh_gen_test afterlight.mesh_gen SOURCES tests/core/mesh_gen.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.
