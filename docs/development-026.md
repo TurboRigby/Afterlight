@@ -292,3 +292,12 @@ Added `engine/include/afterlight/audio_dsp.h` and `engine/src/audio/audio_dsp.c`
 - **Feedback delay (`af_dsp_delay`)**: Stereo circular-buffer echo line with configurable delay time, feedback, and wet/dry mix.
 - **Algorithmic reverb (`af_dsp_reverb`)**: Stereo-decorrelated 4-comb + 2-allpass Schroeder/Freeverb-style reverb with room size, HF damping, and wet/dry controls.
 - **Verification**: New `afterlight.audio_dsp` CTest suite verifies frequency attenuation, exact echo timing, and decorrelated stereo reverb tails.
+
+## 35. Audio Pitch Shifting, Doppler Shift, Acoustic Occlusion and In-Memory PCM Loading
+
+Expanded `engine/include/afterlight/audio.h` and `engine/src/audio/audio.c`:
+
+- **Pitch-shifted playback**: Linear-interpolated fractional-cursor mixing (`pitch` in `[0.25, 4.0]`) via `af_audio_play_pitched`, `af_audio_play_at_pitched`, and live `af_audio_set_loop_pitch` while preserving the fast integer path at `pitch == 1.0`.
+- **Doppler & occlusion**: `af_audio_doppler_pitch` computes velocity-based pitch shift; `af_audio_compute_occlusion` raycasts through `af_scene` walls via `af_scene_raycast_all` to attenuate gain exponentially per barrier.
+- **In-memory PCM loading**: `af_audio_load_pcm` registers synthesized or procedural 48 kHz stereo float buffers directly into `af_audio`.
+- **Verification**: `afterlight.audio` passes.

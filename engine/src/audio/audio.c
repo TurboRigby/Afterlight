@@ -5,6 +5,8 @@
  */
 
 #include <afterlight/audio.h>
+#include <afterlight/collision.h>
+#include <afterlight/scene.h>
 #include "audio_codec.h"
 
 #include <SDL3/SDL.h>
@@ -30,6 +32,8 @@ typedef struct audio_clip {
 
 typedef struct audio_voice {
     size_t clip, cursor;
+    double cursor_f;
+    float pitch;
     float gain;
     af_audio_bus bus;
     bool active, spatial;
@@ -259,6 +263,8 @@ static audio_voice *play_internal(af_audio *a, const char *name, af_audio_bus bu
         return NULL;
 
     a->voices[slot] = (audio_voice){.clip = at,
+                                    .cursor_f = 0.0,
+                                    .pitch = 1.0f,
                                     .active = true,
                                     .gain = gain,
                                     .bus = bus,
@@ -268,6 +274,10 @@ static audio_voice *play_internal(af_audio *a, const char *name, af_audio_bus bu
         a->voices[slot].emitter = *emitter;
     ++a->plays;
     return &a->voices[slot];
+}
+
+static bool valid_pitch(float pitch) {
+    return isfinite(pitch) && pitch >= 0.25f && pitch <= 4.0f;
 }
 
 bool af_audio_play(af_audio *a, const char *name, float gain) {
@@ -284,6 +294,26 @@ bool af_audio_play_at(af_audio *a, const char *name, af_sound_emitter e) {
 
 bool af_audio_play_at_bus(af_audio *a, const char *name, af_audio_bus bus, af_sound_emitter e) {
     return emitter_valid(e) && play_internal(a, name, bus, e.gain, &e) != NULL;
+}
+
+bool af_audio_play_pitched(af_audio *a, const char *name, af_audio_bus bus, float gain, float pitch) {
+    if (!valid_pitch(pitch))
+        return false;
+    audio_voice *v = play_internal(a, name, bus, gain, NULL);
+    if (!v)
+        return false;
+    v->pitch = pitch;
+    return true;
+}
+
+bool af_audio_play_at_pitched(af_audio *a, const char *name, af_audio_bus bus, af_sound_emitter e, float pitch) {
+    if (!emitter_valid(e) || !valid_pitch(pitch))
+        return false;
+    audio_voice *v = play_internal(a, name, bus, e.gain, &e);
+    if (!v)
+        return false;
+    v->pitch = pitch;
+    return true;
 }
 
 static audio_voice *find_loop(af_audio *a, af_sound_loop id) {
@@ -322,6 +352,102 @@ bool af_audio_move_loop(af_audio *a, af_sound_loop id, af_vec3 position) {
     if (!v || !finite3(position))
         return false;
     v->emitter.position = position;
+    return true;
+}
+
+bool af_audio_set_loop_pitch(af_audio *a, af_sound_loop id, float pitch) {
+    audio_voice *v = find_loop(a, id);
+    if (!v || !valid_pitch(pitch))
+        return false;
+    v->pitch = pitch;
+    return true;
+}
+
+float af_audio_doppler_pitch(af_vec3 listener_pos, af_vec3 listener_vel, af_vec3 emitter_pos, af_vec3 emitter_vel,
+                             float speed_of_sound, float doppler_scale) {
+    if (!finite3(listener_pos) || !finite3(listener_vel) || !finite3(emitter_pos) || !finite3(emitter_vel) ||
+        !isfinite(speed_of_sound) || speed_of_sound <= 10.0f || !isfinite(doppler_scale) || doppler_scale <= 0.0f)
+        return 1.0f;
+    af_vec3 to_emitter = af_vec3_sub(emitter_pos, listener_pos);
+    float dist = af_vec3_length(to_emitter);
+    if (dist < 1e-5f)
+        return 1.0f;
+    af_vec3 dir = af_vec3_scale(to_emitter, 1.0f / dist); /* From listener toward emitter. */
+    float v_listener = af_vec3_dot(listener_vel, dir) * doppler_scale;
+    float v_emitter = af_vec3_dot(emitter_vel, dir) * doppler_scale;
+    float num = fmaxf(1.0f, speed_of_sound + v_listener);
+    float den = fmaxf(1.0f, speed_of_sound + v_emitter);
+    return af_clamp(num / den, 0.25f, 4.0f);
+}
+
+float af_audio_compute_occlusion(const af_scene *scene, af_vec3 listener_pos, af_vec3 emitter_pos,
+                                 float attenuation_per_wall) {
+    if (!scene || !finite3(listener_pos) || !finite3(emitter_pos) || !isfinite(attenuation_per_wall))
+        return 1.0f;
+    af_vec3 delta = af_vec3_sub(emitter_pos, listener_pos);
+    float dist = af_vec3_length(delta);
+    if (dist < 1e-4f)
+        return 1.0f;
+    af_query_filter flt = af_query_filter_default();
+    flt.include_triggers = false;
+    af_collision_hit hits[16];
+    size_t wall_count = af_scene_raycast_all(scene, listener_pos, af_vec3_scale(delta, 1.0f / dist), dist, flt, hits, 16);
+    if (wall_count == 0u)
+        return 1.0f;
+    float per_wall = af_clamp(attenuation_per_wall, 0.05f, 1.0f);
+    float gain = powf(per_wall, (float)wall_count);
+    return af_clamp(gain, 0.05f, 1.0f);
+}
+
+bool af_audio_load_pcm(af_audio *a, const char *name, const float *interleaved_stereo_48k, size_t frames,
+                       af_asset_error *e) {
+    if (e)
+        *e = (af_asset_error){0};
+    if (!a || !name || !name[0] || strlen(name) >= 64u || !interleaved_stereo_48k || frames == 0u)
+        return fail(e, "Invalid PCM clip arguments.");
+    size_t bytes = frames * 2u * sizeof(float);
+    size_t existing = SIZE_MAX;
+    for (size_t i = 0; i < a->clip_count; ++i)
+        if (strcmp(a->clips[i].name, name) == 0) {
+            existing = i;
+            break;
+        }
+    size_t replace_bytes = existing < a->clip_count ? a->clips[existing].bytes : 0u;
+    if (a->bytes - replace_bytes + bytes > AF_AUDIO_CACHE_BYTE_LIMIT)
+        return fail(e, "Audio clip cache byte budget exceeded.");
+    if (existing == SIZE_MAX && a->clip_count >= AF_AUDIO_MAX_CLIPS)
+        return fail(e, "Maximum audio clips reached.");
+    float *copy = malloc(bytes);
+    if (!copy)
+        return fail(e, "Out of memory allocating PCM clip.");
+    memcpy(copy, interleaved_stereo_48k, bytes);
+    if (existing == SIZE_MAX) {
+        if (a->clip_count == a->clip_capacity) {
+            size_t next = a->clip_capacity ? a->clip_capacity * 2u : 32u;
+            if (next > AF_AUDIO_MAX_CLIPS)
+                next = AF_AUDIO_MAX_CLIPS;
+            audio_clip *grown = realloc(a->clips, next * sizeof(*grown));
+            if (!grown) {
+                free(copy);
+                return fail(e, "Out of memory growing clip table.");
+            }
+            a->clips = grown;
+            a->clip_capacity = next;
+        }
+        existing = a->clip_count++;
+        memset(&a->clips[existing], 0, sizeof(a->clips[existing]));
+        snprintf(a->clips[existing].name, sizeof(a->clips[existing].name), "%s", name);
+    } else {
+        for (size_t i = 0; i < a->voice_capacity; ++i)
+            if (a->voices[i].active && a->voices[i].clip == existing)
+                a->voices[i].active = false;
+        free(a->clips[existing].samples);
+        a->bytes -= replace_bytes;
+    }
+    a->clips[existing].samples = copy;
+    a->clips[existing].frames = frames;
+    a->clips[existing].bytes = bytes;
+    a->bytes += bytes;
     return true;
 }
 
@@ -505,13 +631,37 @@ bool af_audio_mix(af_audio *a, af_vec3 listener, af_vec3 forward, float *out, si
         if (v->spatial && !af_audio_spatial_gains(listener, forward, emitter, &left, &right))
             return false;
         float bus_scale = effective_bus_gain(a, v->bus);
+        float pitch = valid_pitch(v->pitch) ? v->pitch : 1.0f;
         for (size_t i = 0; i < frames && v->active; ++i) {
             float g = v->gain * bus_scale;
-            out[i * 2u] += c->samples[v->cursor * 2u] * (g * left);
-            out[i * 2u + 1u] += c->samples[v->cursor * 2u + 1u] * (g * right);
-            if (++v->cursor == c->frames) {
-                v->cursor = 0;
-                v->active = v->loop != 0;
+            if (pitch == 1.0f) {
+                out[i * 2u] += c->samples[v->cursor * 2u] * (g * left);
+                out[i * 2u + 1u] += c->samples[v->cursor * 2u + 1u] * (g * right);
+                if (++v->cursor == c->frames) {
+                    v->cursor = 0;
+                    v->active = v->loop != 0;
+                }
+                v->cursor_f = (double)v->cursor;
+            } else {
+                size_t i0 = (size_t)v->cursor_f;
+                if (i0 >= c->frames)
+                    i0 = c->frames - 1u;
+                size_t i1 = i0 + 1u < c->frames ? i0 + 1u : (v->loop ? 0u : i0);
+                float frac = (float)(v->cursor_f - (double)i0);
+                float sl = c->samples[i0 * 2u] + (c->samples[i1 * 2u] - c->samples[i0 * 2u]) * frac;
+                float sr = c->samples[i0 * 2u + 1u] + (c->samples[i1 * 2u + 1u] - c->samples[i0 * 2u + 1u]) * frac;
+                out[i * 2u] += sl * (g * left);
+                out[i * 2u + 1u] += sr * (g * right);
+                v->cursor_f += (double)pitch;
+                if (v->cursor_f >= (double)c->frames) {
+                    if (v->loop) {
+                        v->cursor_f = fmod(v->cursor_f, (double)c->frames);
+                    } else {
+                        v->cursor_f = 0.0;
+                        v->active = false;
+                    }
+                }
+                v->cursor = (size_t)v->cursor_f;
             }
             if (v->fade_frames) {
                 v->gain += (v->fade_gain - v->gain) / (float)v->fade_frames;

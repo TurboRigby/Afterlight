@@ -33,11 +33,25 @@ float af_audio_get_bus_gain(const af_audio *audio, af_audio_bus bus);
 bool af_audio_play_at(af_audio *, const char *, af_sound_emitter);
 bool af_audio_play_bus(af_audio *, const char *, af_audio_bus bus, float gain);
 bool af_audio_play_at_bus(af_audio *, const char *, af_audio_bus bus, af_sound_emitter);
+/* Pitch-shifted playback (pitch in [0.25, 4.0], 1.0 = normal speed/pitch). */
+bool af_audio_play_pitched(af_audio *, const char *, af_audio_bus bus, float gain, float pitch);
+bool af_audio_play_at_pitched(af_audio *, const char *, af_audio_bus bus, af_sound_emitter, float pitch);
 /* Zero is an invalid handle. A loop continues across clip boundaries until stopped. */
 af_sound_loop af_audio_start_loop(af_audio *, const char *, af_sound_emitter, float fade_seconds);
 bool af_audio_move_loop(af_audio *, af_sound_loop, af_vec3 position);
+bool af_audio_set_loop_pitch(af_audio *, af_sound_loop, float pitch);
 bool af_audio_fade_loop(af_audio *, af_sound_loop, float gain, float seconds);
 bool af_audio_stop_loop(af_audio *, af_sound_loop, float fade_seconds);
+/* Computes Doppler pitch multiplier in [0.25, 4.0] from listener/emitter velocities. */
+float af_audio_doppler_pitch(af_vec3 listener_pos, af_vec3 listener_vel, af_vec3 emitter_pos, af_vec3 emitter_vel,
+                             float speed_of_sound, float doppler_scale);
+struct af_scene;
+/* Raycasts between listener and emitter in scene and returns linear occlusion gain in [0.05, 1.0]. */
+float af_audio_compute_occlusion(const struct af_scene *scene, af_vec3 listener_pos, af_vec3 emitter_pos,
+                                 float attenuation_per_wall);
+/* Register an in-memory 48 kHz interleaved stereo float clip directly by name. */
+bool af_audio_load_pcm(af_audio *audio, const char *name, const float *interleaved_stereo_48k, size_t frames,
+                       af_asset_error *error);
 /* Disk-streaming playback for long music/ambience tracks (WAV PCM/float/IMA-ADPCM or QOA).
  * Zero duration and file-size ceiling; decodes in bounded chunks directly into the mixer. */
 af_sound_stream af_audio_stream_start(af_audio *audio, const char *path, af_audio_bus bus, float gain, bool loop,

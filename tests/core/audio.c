@@ -5,6 +5,7 @@
  */
 
 #include <afterlight/audio.h>
+#include <afterlight/scene.h>
 #include "audio/audio_codec.h"
 
 #include <math.h>
@@ -224,8 +225,40 @@ int main(int argc, char **argv) {
     remove(adpcm_path);
     remove(long_qoa_path);
 
+    /* In-memory PCM load, 2x pitch shifting, Doppler shift and scene occlusion */
+    float pcm[2000 * 2];
+    for (size_t i = 0; i < 2000; ++i) {
+        float v = 0.5f * sinf(AF_TAU * 440.0f * (float)i / 48000.0f);
+        pcm[i * 2u] = pcm[i * 2u + 1u] = v;
+    }
+    CHECK(af_audio_load_pcm(audio, "tone_pcm", pcm, 2000, &error));
+    CHECK(af_audio_play_pitched(audio, "tone_pcm", AF_AUDIO_BUS_SFX, 1.0f, 2.0f));
+    /* At 2.0x pitch, a 2000-frame clip completes in 1000 mixed frames. */
+    CHECK(af_audio_mix(audio, (af_vec3){0}, (af_vec3){0, 0, -1}, block, 1024));
+    CHECK(block_rms(block, 1800) > 0.1f);
+    CHECK(af_audio_get_stats(audio).playing == 0);
+
+    float dop_approach = af_audio_doppler_pitch((af_vec3){0, 0, 0}, (af_vec3){0, 0, 0}, (af_vec3){10, 0, 0},
+                                                (af_vec3){-30, 0, 0}, 343.0f, 1.0f);
+    float dop_recede = af_audio_doppler_pitch((af_vec3){0, 0, 0}, (af_vec3){0, 0, 0}, (af_vec3){10, 0, 0},
+                                              (af_vec3){30, 0, 0}, 343.0f, 1.0f);
+    CHECK(dop_approach > 1.05f && dop_recede < 0.95f);
+
+    af_scene *occ_scene = af_scene_create();
+    af_object_id wall = af_scene_add_object(occ_scene, "Wall", "cube");
+    af_transform wt = af_transform_identity();
+    wt.position = (af_vec3){5, 0, 0};
+    af_collider wc = af_collider_default();
+    wc.type = AF_COLLIDER_BOX;
+    wc.enabled = true;
+    wc.half_extents = (af_vec3){0.5f, 3, 3};
+    CHECK(af_scene_set_object_transform(occ_scene, wall, wt) && af_scene_set_object_collider(occ_scene, wall, wc));
+    float occ_clear = af_audio_compute_occlusion(occ_scene, (af_vec3){0, 0, 0}, (af_vec3){3, 0, 0}, 0.5f);
+    float occ_blocked = af_audio_compute_occlusion(occ_scene, (af_vec3){0, 0, 0}, (af_vec3){10, 0, 0}, 0.5f);
+    CHECK(fabsf(occ_clear - 1.0f) < 1e-4f && fabsf(occ_blocked - 0.5f) < 1e-4f);
+    af_scene_destroy(occ_scene);
+
     af_audio_destroy(audio);
-    puts("Audio: WAV/QOA/IMA-ADPCM codecs, >32 dynamic pools, >30s disk streaming, mix buses, soft-clipping, spatial "
-         "and looping passed.");
+    puts("Audio: codecs, dynamic pools, streaming, mix buses, pitch shifting, Doppler, occlusion and looping passed.");
     return 0;
 }
