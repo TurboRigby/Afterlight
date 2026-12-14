@@ -94,6 +94,78 @@ int main(void) {
     camera.near_clip = -1;
     CHECK(!af_camera_is_valid(&camera));
     CHECK(!af_camera_is_valid(NULL));
-    puts("Afterlight math: vectors, composition, rotations, view, Vulkan projection passed.");
+
+    /* Scalar utilities */
+    CHECK(near(af_clamp(5.0f, 0.0f, 2.0f), 2.0f));
+    CHECK(near(af_clamp(-3.0f, 0.0f, 2.0f), 0.0f));
+    CHECK(near(af_saturate(1.5f), 1.0f) && near(af_saturate(-0.5f), 0.0f));
+    CHECK(near(af_lerp(10.0f, 20.0f, 0.25f), 12.5f));
+    CHECK(near(af_inverse_lerp(10.0f, 20.0f, 12.5f), 0.25f));
+    CHECK(near(af_inverse_lerp(5.0f, 5.0f, 5.0f), 0.0f));
+    CHECK(near(af_smoothstep(0.0f, 1.0f, 0.5f), 0.5f));
+    CHECK(near(af_smoothstep(0.0f, 1.0f, -1.0f), 0.0f));
+    CHECK(near(af_smoothstep(0.0f, 1.0f, 2.0f), 1.0f));
+    CHECK(near(af_deg_to_rad(180.0f), AF_PI));
+    CHECK(near(af_rad_to_deg(AF_PI), 180.0f));
+    CHECK(near(af_wrap_angle(3.0f * AF_PI), -AF_PI) || near(fabsf(af_wrap_angle(3.0f * AF_PI)), AF_PI));
+    CHECK(near(af_wrap_angle(AF_TAU + 0.5f), 0.5f));
+
+    /* Vec2 operations */
+    af_vec2 v2a = {3.0f, 4.0f}, v2b = {1.0f, -2.0f};
+    CHECK(near(af_vec2_length(v2a), 5.0f) && near(af_vec2_length_sq(v2a), 25.0f));
+    CHECK(near(af_vec2_dot(v2a, v2b), -5.0f));
+    af_vec2 v2n = af_vec2_normalize(v2a);
+    CHECK(near(v2n.x, 0.6f) && near(v2n.y, 0.8f));
+    CHECK(near(af_vec2_distance((af_vec2){1, 2}, (af_vec2){4, 6}), 5.0f));
+    af_vec2 v2p = af_vec2_perp(v2a);
+    CHECK(near(af_vec2_dot(v2a, v2p), 0.0f));
+    af_vec2 v2l = af_vec2_lerp(v2a, v2b, 0.5f);
+    CHECK(near(v2l.x, 2.0f) && near(v2l.y, 1.0f));
+    CHECK(near(af_vec2_add(v2a, v2b).x, 4.0f) && near(af_vec2_sub(v2a, v2b).y, 6.0f));
+    CHECK(near(af_vec2_scale(v2b, 2.0f).y, -4.0f));
+
+    /* Extended Vec3 operations */
+    af_vec3 v3a = {1.0f, -2.0f, 3.0f}, v3b = {4.0f, 2.0f, 1.0f};
+    CHECK(near(af_vec3_mul(v3a, v3b).x, 4.0f) && near(af_vec3_mul(v3a, v3b).y, -4.0f));
+    CHECK(near(af_vec3_neg(v3a).y, 2.0f));
+    CHECK(near(af_vec3_distance((af_vec3){0, 0, 0}, (af_vec3){2, 3, 6}), 7.0f));
+    CHECK(near(af_vec3_distance_sq((af_vec3){0, 0, 0}, (af_vec3){2, 3, 6}), 49.0f));
+    CHECK(near(af_vec3_lerp((af_vec3){0, 0, 0}, (af_vec3){2, 4, 6}, 0.5f).y, 2.0f));
+    af_vec3 vmin = af_vec3_min(v3a, v3b), vmax = af_vec3_max(v3a, v3b);
+    CHECK(near(vmin.x, 1.0f) && near(vmin.y, -2.0f) && near(vmin.z, 1.0f));
+    CHECK(near(vmax.x, 4.0f) && near(vmax.y, 2.0f) && near(vmax.z, 3.0f));
+    af_vec3 vcl = af_vec3_clamp((af_vec3){-5, 0, 10}, (af_vec3){-1, -1, -1}, (af_vec3){1, 1, 1});
+    CHECK(near(vcl.x, -1.0f) && near(vcl.y, 0.0f) && near(vcl.z, 1.0f));
+    af_vec3 ref = af_vec3_reflect((af_vec3){1, -1, 0}, (af_vec3){0, 1, 0});
+    CHECK(near(ref.x, 1.0f) && near(ref.y, 1.0f) && near(ref.z, 0.0f));
+    af_vec3 proj = af_vec3_project((af_vec3){3, 4, 0}, (af_vec3){1, 0, 0});
+    CHECK(near(proj.x, 3.0f) && near(proj.y, 0.0f));
+    CHECK(near(af_vec3_length(af_vec3_project((af_vec3){3, 4, 0}, (af_vec3){0, 0, 0})), 0.0f));
+
+    /* Vec4 operations */
+    af_vec4 v4a = {1, 2, 2, 0}, v4b = {3, 0, 0, 4};
+    CHECK(near(af_vec4_length(v4a), 3.0f));
+    CHECK(near(af_vec4_dot(v4a, v4b), 3.0f));
+    CHECK(near(af_vec4_length(af_vec4_normalize(v4b)), 1.0f));
+    CHECK(near(af_vec4_lerp(v4a, v4b, 0.5f).x, 2.0f));
+    CHECK(near(af_vec4_add(v4a, v4b).w, 4.0f) && near(af_vec4_sub(v4a, v4b).y, 2.0f));
+    CHECK(near(af_vec4_scale(v4a, 2.0f).z, 4.0f));
+
+    /* Matrix transpose, point/direction transforms & orthographic projection */
+    af_mat4 tmat = af_mat4_transpose(model);
+    CHECK(near(tmat.elements[3], model.elements[12]) && near(tmat.elements[7], model.elements[13]));
+    af_vec3 tp = af_mat4_transform_point(model, (af_vec3){1, 1, 1});
+    CHECK(near(tp.x, 4.0f) && near(tp.y, 6.0f) && near(tp.z, 8.0f));
+    af_vec3 td = af_mat4_transform_direction(model, (af_vec3){1, 0, 0});
+    CHECK(near(td.x, 2.0f) && near(td.y, 0.0f) && near(td.z, 0.0f));
+    af_mat4 ortho = af_mat4_orthographic(-10.0f, 10.0f, -5.0f, 5.0f, 1.0f, 101.0f);
+    af_vec4 op_near = af_mat4_transform(ortho, (af_vec4){10.0f, 5.0f, -1.0f, 1.0f});
+    af_vec4 op_far = af_mat4_transform(ortho, (af_vec4){-10.0f, -5.0f, -101.0f, 1.0f});
+    CHECK(near(op_near.x, 1.0f) && near(op_near.y, -1.0f) && near(op_near.z, 0.0f));
+    CHECK(near(op_far.x, -1.0f) && near(op_far.y, 1.0f) && near(op_far.z, 1.0f));
+    af_mat4 bad_ortho = af_mat4_orthographic(5.0f, 5.0f, -1.0f, 1.0f, 0.1f, 10.0f);
+    CHECK(bad_ortho.elements[0] == 0.0f);
+
+    puts("Afterlight math: vectors, scalar helpers, composition, rotations, view, projections passed.");
     return 0;
 }

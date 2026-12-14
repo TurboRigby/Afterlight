@@ -1,0 +1,12 @@
+# 0.26 Development Notes
+
+Living development notes for the Afterlight 0.26 development cycle.
+
+## 1. Extended Vector, Scalar and Matrix Math Utilities
+
+Expanded `engine/include/afterlight/math.h` and `engine/src/core/math.c` with a full set of C17 scalar, vector, and matrix primitives:
+
+- **Scalar helpers**: `af_clamp`, `af_saturate`, `af_lerp`, `af_inverse_lerp`, `af_smoothstep`, `af_deg_to_rad`, `af_rad_to_deg`, `af_wrap_angle`, and `AF_TAU`.
+- **2D / 3D / 4D vectors**: full `af_vec2_*` arithmetic (`add`, `sub`, `scale`, `dot`, `length`, `length_sq`, `distance`, `normalize`, `lerp`, `perp`), extended `af_vec3_*` (`mul`, `neg`, `length_sq`, `distance`, `distance_sq`, `lerp`, `min`, `max`, `clamp`, `reflect`, `project`), and `af_vec4_*` (`add`, `sub`, `scale`, `dot`, `length`, `normalize`, `lerp`).
+- **Matrix utilities**: `af_mat4_transpose`, `af_mat4_transform_point` (with homogeneous perspective divide), `af_mat4_transform_direction`, and right-handed Vulkan/Metal `[0, 1]`-depth `af_mat4_orthographic`.
+- **Verification**: `afterlight.math` passes with coverage of scalar, 2D/3D/4D vector, transpose, point/direction transform, and orthographic projection edge cases.
