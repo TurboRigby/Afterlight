@@ -239,6 +239,7 @@ add_library(afterlight STATIC
     engine/src/gameplay/swim.c
     engine/src/gameplay/third_person.c
     # Physics
+    engine/src/physics/ballistics.c
     engine/src/physics/body.c
     engine/src/physics/collision.c
     engine/src/physics/collision_mesh.c

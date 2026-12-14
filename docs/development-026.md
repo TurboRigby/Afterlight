@@ -221,3 +221,12 @@ Added `engine/include/afterlight/vehicle.h` and `engine/src/physics/vehicle.c`:
 - **Multi-wheel raycast suspension (`af_vehicle`)**: Supports up to 8 wheels casting against both scene colliders and `af_landscape` terrain, applying spring-damper suspension forces, longitudinal drive/braking, speed-governed acceleration, lateral tire friction, and handbrake drift reduction directly to an `af_physics` dynamic chassis body.
 - **Visual telemetry**: Outputs per-wheel `grounded`, `compression`, `steer_angle`, `spin_angle`, `contact_point`, and `contact_normal`.
 - **Verification**: New `afterlight.vehicle` CTest suite verifies 4WD suspension settling, forward acceleration, and steering curvature.
+
+## 27. Projectile Ballistics, Analytical Launch-Arc Solver and Trajectory Prediction
+
+Added `engine/include/afterlight/ballistics.h` and `engine/src/physics/ballistics.c`:
+
+- **Analytical arc solver (`af_ballistics_solve_arc`)**: Closed-form launch velocity and flight time solver for both low (direct) and high (lob/mortar) parabolic arcs.
+- **Projectile stepping (`af_projectile_step`)**: Integrates gravity, drag, and wind with midpoint displacement, scene raycast hit detection, and restitution bouncing.
+- **Path preview (`af_ballistics_predict_path`)**: Samples predicted trajectory points up to impact for aiming arcs.
+- **Verification**: New `afterlight.ballistics` CTest suite passes.
