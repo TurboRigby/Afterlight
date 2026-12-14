@@ -213,3 +213,11 @@ Added `engine/src/physics/physics_forces.c` and declarations in `engine/include/
 - **Gravity wells (`af_physics_apply_gravity_well`)**: Mass-scaled attractive/repulsive radial force fields.
 - **Vortex fields (`af_physics_apply_vortex`)**: Axis-aligned tangential swirl + inward pull + vertical lift force fields.
 - **Verification**: New `afterlight.physics_forces` CTest suite passes.
+
+## 26. Raycast Suspension Vehicle Physics Controller
+
+Added `engine/include/afterlight/vehicle.h` and `engine/src/physics/vehicle.c`:
+
+- **Multi-wheel raycast suspension (`af_vehicle`)**: Supports up to 8 wheels casting against both scene colliders and `af_landscape` terrain, applying spring-damper suspension forces, longitudinal drive/braking, speed-governed acceleration, lateral tire friction, and handbrake drift reduction directly to an `af_physics` dynamic chassis body.
+- **Visual telemetry**: Outputs per-wheel `grounded`, `compression`, `steer_angle`, `spin_angle`, `contact_point`, and `contact_normal`.
+- **Verification**: New `afterlight.vehicle` CTest suite verifies 4WD suspension settling, forward acceleration, and steering curvature.
