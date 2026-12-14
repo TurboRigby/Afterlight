@@ -301,3 +301,12 @@ Expanded `engine/include/afterlight/audio.h` and `engine/src/audio/audio.c`:
 - **Doppler & occlusion**: `af_audio_doppler_pitch` computes velocity-based pitch shift; `af_audio_compute_occlusion` raycasts through `af_scene` walls via `af_scene_raycast_all` to attenuate gain exponentially per barrier.
 - **In-memory PCM loading**: `af_audio_load_pcm` registers synthesized or procedural 48 kHz stereo float buffers directly into `af_audio`.
 - **Verification**: `afterlight.audio` passes.
+
+## 36. Procedural Audio Synthesizer, SFX Presets and 16-Bit PCM WAV Writer
+
+Added `engine/include/afterlight/audio_synth.h` and `engine/src/audio/audio_synth.c`:
+
+- **Synthesizer (`af_synth_generate`)**: Generates 48 kHz stereo audio from Sine, Square, Triangle, Sawtooth, and White Noise oscillators with exponential frequency glide, FM modulation, ADSR envelopes, and optional biquad low-pass shaping.
+- **SFX presets (`af_synth_generate_preset`)**: Seven built-in procedural SFX (`CHIME`, `IMPACT`, `FOOTSTEP`, `SPLASH`, `LASER`, `UI_CLICK`, `WIND_WHOOSH`).
+- **WAV export & mixer integration**: `af_audio_write_wav` exports standard 16-bit PCM WAV files, and `af_synth_load_into_audio` loads synthesized clips directly into `af_audio`.
+- **Verification**: New `afterlight.audio_synth` CTest suite passes.
