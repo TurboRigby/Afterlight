@@ -696,6 +696,7 @@ if(BUILD_TESTING)
     afterlight_add_test(afterlight_quest_test afterlight.quest SOURCES tests/scripting/quest.c)
     afterlight_add_test(afterlight_locale_test afterlight.locale SOURCES tests/core/locale.c)
     afterlight_add_test(afterlight_replay_test afterlight.replay SOURCES tests/core/replay.c)
+    afterlight_add_test(afterlight_texture_gen_test afterlight.texture_gen SOURCES tests/core/texture_gen.c)
 endif()
 
 # Preserve ASan global checking while replacing its broken Mach-O unload hook.

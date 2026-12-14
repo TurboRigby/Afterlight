@@ -196,6 +196,7 @@ add_library(afterlight STATIC
     engine/src/assets/asset_watch.c
     engine/src/assets/gltf.c
     engine/src/assets/mipmap.c
+    engine/src/assets/texture_gen.c
     # Audio
     engine/src/audio/audio.c
     engine/src/audio/audio_codec.c

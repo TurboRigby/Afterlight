@@ -342,3 +342,11 @@ Added `engine/include/afterlight/replay.h` and `engine/src/core/replay.c`:
 - **RLE recording (`af_replay_record`)**: Packs `af_input_sample` key/pressed/button bitmasks, gamepad axes, and mouse deltas, coalescing identical consecutive ticks into compact runs alongside RNG seed and fixed-timestep metadata.
 - **Playback & persistence**: Random-access `af_replay_sample_at`, `af_replay_seek`, `af_replay_next`, and validated binary `.afreplay` serialization (`af_replay_save`, `af_replay_load`).
 - **Verification**: New `afterlight.replay` CTest suite passes.
+
+## 41. Runtime Procedural 2D Texture, Sobel Normal-Map and PBR Channel Generator
+
+Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_gen.c`:
+
+- **Procedural patterns**: `af_texgen_checker`, `af_texgen_brick`, `af_texgen_fbm`, `af_texgen_worley`, and `af_texgen_wood`, outputting RGBA8 `af_texture_buffer` buffers directly uploadable via `af_engine_upload_texture`.
+- **Normal & PBR maps**: 3×3 Sobel height-to-normal generator (`af_texgen_height_to_normal`) with optional seamless wrapping, and glTF metallic-roughness channel packing (`af_texgen_pack_metallic_roughness`).
+- **Verification**: New `afterlight.texture_gen` CTest suite passes.
