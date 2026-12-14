@@ -62,3 +62,12 @@ Expanded `engine/include/afterlight/camera.h` and `engine/src/core/camera.c`:
 - **Screen-space picking & HUD projection**: `af_camera_screen_ray` unprojects logical top-left pixel coordinates into a world-space `af_ray`; `af_camera_project` projects world points to viewport coordinates and `[0, 1]` NDC depth while rejecting points behind the near plane.
 - **Trauma camera shake (`af_camera_shake`)**: Perlin-driven trauma-squared translational and angular shake (`af_camera_shake_default`, `af_camera_shake_add_trauma`, `af_camera_shake_update`, `af_camera_apply_shake`).
 - **Verification**: New `afterlight.camera_rig` CTest suite verifies round-trip project/unproject accuracy, look-at orientation, and trauma decay.
+
+## 8. Easing Curves and Analytical Spring-Damper Integrators
+
+Added `engine/include/afterlight/easing.h` and `engine/src/core/easing.c`:
+
+- **31 easing curves (`af_ease`)**: Linear plus In/Out/InOut variants of Quad, Cubic, Quart, Quint, Sine, Expo, Circ, Back, Elastic, and Bounce.
+- **Frame-rate-independent exponential damping**: `af_damp`, `af_damp_vec3`, and shortest-arc `af_damp_angle`.
+- **Implicit second-order springs**: `af_spring_float` and `af_spring_vec3` supporting critically-damped and under-damped oscillation with unconditional stability across variable timesteps.
+- **Verification**: New `afterlight.easing` CTest suite verifies curve endpoints, damping timestep invariance, angle wrapping, and spring convergence/overshoot behavior.

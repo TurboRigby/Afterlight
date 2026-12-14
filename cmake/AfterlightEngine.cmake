@@ -180,6 +180,7 @@ add_library(afterlight STATIC
     # Core
     engine/src/core/bounds.c
     engine/src/core/camera.c
+    engine/src/core/easing.c
     engine/src/core/engine.c
     engine/src/core/extension_runtime.c
     engine/src/core/input.c
