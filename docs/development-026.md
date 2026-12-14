@@ -310,3 +310,11 @@ Added `engine/include/afterlight/audio_synth.h` and `engine/src/audio/audio_synt
 - **SFX presets (`af_synth_generate_preset`)**: Seven built-in procedural SFX (`CHIME`, `IMPACT`, `FOOTSTEP`, `SPLASH`, `LASER`, `UI_CLICK`, `WIND_WHOOSH`).
 - **WAV export & mixer integration**: `af_audio_write_wav` exports standard 16-bit PCM WAV files, and `af_synth_load_into_audio` loads synthesized clips directly into `af_audio`.
 - **Verification**: New `afterlight.audio_synth` CTest suite passes.
+
+## 37. Data-Driven Finite State Machine (FSM) Runtime
+
+Added `engine/include/afterlight/fsm.h` and `engine/src/scripting/fsm.c`:
+
+- **State lifecycle (`af_fsm`)**: Named states with `on_enter`, `on_update`, and `on_exit` hooks, `time_in_state`, previous-state history, and transition counters.
+- **Transitions**: Priority-sorted transitions supporting named events (`af_fsm_send_event`), boolean guard predicates, automatic `after_seconds` timers, and `AF_FSM_ANY_STATE` wildcard triggers.
+- **Verification**: New `afterlight.fsm` CTest suite passes.

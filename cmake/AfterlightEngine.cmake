@@ -229,6 +229,7 @@ add_library(afterlight STATIC
     engine/src/scripting/blueprint.c
     engine/src/scripting/blueprint_io.c
     engine/src/scripting/blueprint_vm.c
+    engine/src/scripting/fsm.c
     engine/src/scripting/story.c
     engine/src/scripting/timeline.c
     # Gameplay
