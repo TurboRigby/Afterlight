@@ -164,3 +164,12 @@ Expanded `engine/include/afterlight/wind.h` and `engine/src/scene/wind.c`:
 - **Downwind-advected turbulence (`af_wind_velocity_at`)**: Adds spatially coherent 3D Perlin gusts along and across the global wind direction.
 - **Localized wind zones (`af_wind_zone`)**: Supports directional, radial (push/pull), vortex, and updraft zones with smooth spherical falloff and optional per-zone turbulence via `af_wind_zone_sample` and combined `af_wind_field_sample`.
 - **Verification**: `afterlight.wind` passes across all existing physics/persistence checks plus spatial turbulence and all four wind zone types.
+
+## 20. Prefab Batch Spawning: Grid, Spline and Procedural Disk Scatter
+
+Expanded `engine/include/afterlight/prefab.h` and `engine/src/scene/prefab.c`:
+
+- **Grid spawning (`af_prefab_spawn_grid`)**: Instantiates prefabs in an `cols × rows` layout with configurable X/Z spacing.
+- **Spline spawning (`af_prefab_spawn_along_spline`)**: Instantiates prefabs evenly by arc length along any `af_spline` with optional tangent yaw alignment.
+- **Seeded scatter (`af_prefab_spawn_scatter`)**: Deterministically scatters prefabs across a disk with random yaw and uniform scale range.
+- **Verification**: `afterlight.prefab` passes across all single and batch placement helpers.

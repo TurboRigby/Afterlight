@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include <afterlight/prefab.h>
+#include <afterlight/noise.h>
+#include <afterlight/spline.h>
 #include "scene_internal.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -227,4 +230,79 @@ done:
     af_scene_destroy(next);
     af_scene_destroy(p);
     return ok || fail(e, "Invalid prefab or instance limits exceeded; destination unchanged.");
+}
+
+size_t af_prefab_spawn_grid(af_scene *scene, const char *path, af_object_id parent, af_vec3 origin, uint32_t cols,
+                            uint32_t rows, float spacing_x, float spacing_z, af_object_id *out_roots, size_t capacity,
+                            af_scene_error *error) {
+    if (!scene || !path || cols == 0u || rows == 0u || !isfinite(spacing_x) || !isfinite(spacing_z))
+        return 0u;
+    size_t spawned = 0u;
+    for (uint32_t r = 0; r < rows; ++r) {
+        for (uint32_t c = 0; c < cols; ++c) {
+            af_transform t = af_transform_identity();
+            t.position = (af_vec3){origin.x + (float)c * spacing_x, origin.y, origin.z + (float)r * spacing_z};
+            af_object_id root = AF_OBJECT_NONE;
+            if (!af_prefab_instantiate(scene, path, parent, t, &root, error))
+                break;
+            if (out_roots && spawned < capacity)
+                out_roots[spawned] = root;
+            spawned++;
+        }
+    }
+    return spawned;
+}
+
+size_t af_prefab_spawn_along_spline(af_scene *scene, const char *path, af_object_id parent, const af_spline *spline,
+                                    float spacing, bool align_tangent, af_object_id *out_roots, size_t capacity,
+                                    af_scene_error *error) {
+    if (!scene || !path || !spline || !isfinite(spacing) || spacing <= 1e-4f)
+        return 0u;
+    float total = af_spline_length(spline);
+    if (total <= 1e-4f)
+        return 0u;
+    size_t count = (size_t)floorf(total / spacing) + (af_spline_is_closed(spline) ? 0u : 1u);
+    if (count == 0u)
+        count = 1u;
+    size_t spawned = 0u;
+    for (size_t i = 0; i < count; ++i) {
+        float dist = fminf((float)i * spacing, total);
+        af_spline_sample s = af_spline_sample_distance(spline, dist, (af_vec3){0, 1, 0});
+        af_transform t = af_transform_identity();
+        t.position = s.position;
+        if (align_tangent)
+            t.rotation.y = atan2f(s.tangent.x, s.tangent.z);
+        af_object_id root = AF_OBJECT_NONE;
+        if (!af_prefab_instantiate(scene, path, parent, t, &root, error))
+            break;
+        if (out_roots && spawned < capacity)
+            out_roots[spawned] = root;
+        spawned++;
+    }
+    return spawned;
+}
+
+size_t af_prefab_spawn_scatter(af_scene *scene, const char *path, af_object_id parent, af_vec3 center, float radius,
+                               uint32_t count, float min_scale, float max_scale, uint32_t seed, af_object_id *out_roots,
+                               size_t capacity, af_scene_error *error) {
+    if (!scene || !path || count == 0u || !isfinite(radius) || radius < 0.0f || !isfinite(min_scale) ||
+        !isfinite(max_scale) || min_scale <= 0.0f || max_scale < min_scale)
+        return 0u;
+    af_rng rng = af_rng_seed(seed ? (uint64_t)seed : 1u);
+    size_t spawned = 0u;
+    for (uint32_t i = 0; i < count; ++i) {
+        af_vec2 disk = af_rng_unit_disk(&rng);
+        float sc = af_rng_range_float(&rng, min_scale, max_scale);
+        af_transform t = af_transform_identity();
+        t.position = (af_vec3){center.x + disk.x * radius, center.y, center.z + disk.y * radius};
+        t.rotation.y = af_rng_range_float(&rng, 0.0f, AF_TAU);
+        t.scale = (af_vec3){sc, sc, sc};
+        af_object_id root = AF_OBJECT_NONE;
+        if (!af_prefab_instantiate(scene, path, parent, t, &root, error))
+            break;
+        if (out_roots && spawned < capacity)
+            out_roots[spawned] = root;
+        spawned++;
+    }
+    return spawned;
 }
