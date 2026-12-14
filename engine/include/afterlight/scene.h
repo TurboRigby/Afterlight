@@ -66,6 +66,9 @@ af_scene *af_scene_create(void);
 af_scene *af_scene_clone(const af_scene *scene);
 void af_scene_destroy(af_scene *scene);
 af_object_id af_scene_add_object(af_scene *scene, const char *name, const char *mesh);
+/* Duplicates one object (same parent/components) or an entire parent-child subtree with remapped IDs. */
+af_object_id af_scene_duplicate_object(af_scene *scene, af_object_id id);
+af_object_id af_scene_duplicate_hierarchy(af_scene *scene, af_object_id root);
 bool af_scene_remove_object(af_scene *scene, af_object_id id);
 size_t af_scene_object_count(const af_scene *scene);
 /* Read-only views are invalidated by add/remove/destroy. Do not retain them

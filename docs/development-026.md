@@ -96,3 +96,11 @@ Expanded `engine/include/afterlight/scene.h`, `engine/src/scene/scene.c`, and `e
 - **Object tags**: Added optional 32-byte `tag` field on `af_scene_object` with `af_scene_set_object_tag` and backward-compatible optional `"tag"` persistence in v30 scene JSON (omitted when empty).
 - **Scene queries**: Added `af_scene_find_by_name`, `af_scene_find_by_tag`, `af_scene_find_children`, and `af_scene_world_position`.
 - **Verification**: `afterlight.scene_queries` and `afterlight.scene_io` both pass.
+
+## 12. Scene Object and Hierarchy Deep Duplication
+
+Added `af_scene_duplicate_object` and `af_scene_duplicate_hierarchy` to `engine/include/afterlight/scene.h` and `engine/src/scene/scene.c`:
+
+- **Single duplication**: Clones an object's transform, visibility, material, collider, gameplay, animation, rig, rigid body, tag, and parent link under a fresh object ID.
+- **Hierarchy duplication**: Clones an entire parent-child subtree atomically (rolling back on allocation failure) and remaps all internal `parent` and `model.root` references to the cloned IDs.
+- **Verification**: `afterlight.scene_queries` verifies both single-node and multi-child subtree duplication with parent/descendant isolation.

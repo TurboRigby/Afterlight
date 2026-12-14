@@ -875,3 +875,98 @@ size_t af_scene_find_children(const af_scene *scene, af_object_id parent, af_obj
     }
     return found;
 }
+
+static af_object_id clone_single_object(af_scene *scene, const af_scene_object *src_copy, af_object_id new_parent) {
+    af_object_id dst_id = af_scene_add_object(scene, src_copy->name, src_copy->mesh);
+    if (dst_id == AF_OBJECT_NONE)
+        return AF_OBJECT_NONE;
+    af_scene_object *dst = find_object(scene, dst_id);
+    if (!dst)
+        return AF_OBJECT_NONE;
+    dst->transform = src_copy->transform;
+    dst->visible = src_copy->visible;
+    dst->material = src_copy->material;
+    dst->collider = src_copy->collider;
+    dst->gameplay = src_copy->gameplay;
+    dst->animation = src_copy->animation;
+    dst->model = src_copy->model;
+    dst->rig = src_copy->rig;
+    dst->body = src_copy->body;
+    memcpy(dst->tag, src_copy->tag, sizeof(dst->tag));
+    if (new_parent != AF_OBJECT_NONE)
+        (void)af_scene_set_parent(scene, dst_id, new_parent);
+    return dst_id;
+}
+
+af_object_id af_scene_duplicate_object(af_scene *scene, af_object_id id) {
+    af_scene_object *src = find_object(scene, id);
+    if (!src)
+        return AF_OBJECT_NONE;
+    af_scene_object copy = *src;
+    return clone_single_object(scene, &copy, copy.parent);
+}
+
+af_object_id af_scene_duplicate_hierarchy(af_scene *scene, af_object_id root) {
+    af_scene_object *root_obj = find_object(scene, root);
+    if (!root_obj)
+        return AF_OBJECT_NONE;
+    size_t orig_count = scene->count;
+    af_object_id *old_ids = calloc(orig_count, sizeof(*old_ids));
+    af_object_id *new_ids = calloc(orig_count, sizeof(*new_ids));
+    af_scene_object *snapshots = calloc(orig_count, sizeof(*snapshots));
+    if (!old_ids || !new_ids || !snapshots) {
+        free(old_ids);
+        free(new_ids);
+        free(snapshots);
+        return AF_OBJECT_NONE;
+    }
+    size_t sub_count = 0u;
+    for (size_t i = 0; i < orig_count; ++i) {
+        af_object_id oid = scene->objects[i].id;
+        if (oid == root || af_scene_is_descendant(scene, oid, root)) {
+            old_ids[sub_count] = oid;
+            snapshots[sub_count] = scene->objects[i];
+            sub_count++;
+        }
+    }
+    af_object_id new_root = AF_OBJECT_NONE;
+    for (size_t i = 0; i < sub_count; ++i) {
+        af_object_id created = clone_single_object(scene, &snapshots[i], AF_OBJECT_NONE);
+        if (created == AF_OBJECT_NONE) {
+            for (size_t j = 0; j < i; ++j)
+                (void)af_scene_remove_object(scene, new_ids[j]);
+            free(old_ids);
+            free(new_ids);
+            free(snapshots);
+            return AF_OBJECT_NONE;
+        }
+        new_ids[i] = created;
+        if (old_ids[i] == root)
+            new_root = created;
+    }
+    /* Remap parent links and internal model.root bindings. */
+    for (size_t i = 0; i < sub_count; ++i) {
+        af_object_id mapped_parent = snapshots[i].parent;
+        for (size_t j = 0; j < sub_count; ++j) {
+            if (old_ids[j] == snapshots[i].parent) {
+                mapped_parent = new_ids[j];
+                break;
+            }
+        }
+        if (mapped_parent != AF_OBJECT_NONE)
+            (void)af_scene_set_parent(scene, new_ids[i], mapped_parent);
+        af_scene_object *dst = find_object(scene, new_ids[i]);
+        if (dst && dst->model.root != AF_OBJECT_NONE) {
+            for (size_t j = 0; j < sub_count; ++j) {
+                if (old_ids[j] == dst->model.root) {
+                    dst->model.root = new_ids[j];
+                    break;
+                }
+            }
+        }
+    }
+    free(old_ids);
+    free(new_ids);
+    free(snapshots);
+    return new_root;
+}

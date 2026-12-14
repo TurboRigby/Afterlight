@@ -64,6 +64,22 @@ int main(void) {
     CHECK(af_scene_set_object_tag(loaded, c1, ""));
     CHECK(af_scene_find_by_tag(loaded, "interactable", tagged, 4) == 1);
 
+    /* Single object and full hierarchy deep duplication */
+    af_object_id dup_single = af_scene_duplicate_object(s, c2);
+    CHECK(dup_single != AF_OBJECT_NONE && dup_single != c2);
+    CHECK(af_scene_get_object(s, dup_single)->parent == root);
+    CHECK(strcmp(af_scene_get_object(s, dup_single)->tag, "interactable") == 0);
+
+    size_t before_count = af_scene_object_count(s);
+    af_object_id dup_tree = af_scene_duplicate_hierarchy(s, root);
+    CHECK(dup_tree != AF_OBJECT_NONE && dup_tree != root);
+    /* root + c1 + c2 + dup_single = 4 objects duplicated */
+    CHECK(af_scene_object_count(s) == before_count + 4u);
+    af_object_id dup_kids[8] = {0};
+    CHECK(af_scene_find_children(s, dup_tree, dup_kids, 8) == 3u);
+    CHECK(af_scene_is_descendant(s, dup_kids[0], dup_tree));
+    CHECK(!af_scene_is_descendant(s, dup_kids[0], root));
+
     remove("scene-queries-test.json");
     af_scene_destroy(loaded);
     af_scene_destroy(s);
