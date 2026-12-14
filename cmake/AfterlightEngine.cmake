@@ -249,6 +249,7 @@ add_library(afterlight STATIC
     engine/src/physics/physics_ccd.c
     engine/src/physics/physics_compound.c
     engine/src/physics/physics_contacts.c
+    engine/src/physics/physics_forces.c
     engine/src/physics/physics_interaction.c
     engine/src/physics/physics_joints.c
     engine/src/physics/physics_mesh.c

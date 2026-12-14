@@ -52,6 +52,12 @@ bool af_physics_active(const af_scene *);
 bool af_physics_step(af_physics *, af_scene *, float delta);
 bool af_physics_apply_force(af_physics *, af_scene *, af_object_id, af_vec3 force, af_vec3 world_point);
 bool af_physics_apply_impulse(af_physics *, af_scene *, af_object_id, af_vec3 impulse, af_vec3 world_point);
+/* Area-of-effect physics helpers; return number of affected dynamic bodies. */
+size_t af_physics_apply_explosion(af_physics *, af_scene *, af_vec3 origin, float radius, float peak_impulse,
+                                  float upward_lift, bool check_occlusion);
+size_t af_physics_apply_gravity_well(af_physics *, af_scene *, af_vec3 center, float radius, float strength);
+size_t af_physics_apply_vortex(af_physics *, af_scene *, af_vec3 center, af_vec3 axis, float radius,
+                               float tangential_force, float inward_force, float lift_force);
 size_t af_physics_push_character(af_physics *, af_scene *, af_object_id ignore, const af_character *,
                                  af_character_config, af_vec3 desired_velocity, float force, float delta);
 bool af_physics_grab(af_physics *, af_scene *, af_object_id, af_vec3 point);

@@ -204,3 +204,12 @@ Added `engine/include/afterlight/trigger.h` and `engine/src/physics/trigger.c`:
 
 - **Stateful trigger tracking (`af_trigger_tracker`)**: Diffs per-step capsule/sphere trigger overlaps in `af_scene` and emits `AF_TRIGGER_ENTER`, `AF_TRIGGER_STAY`, and `AF_TRIGGER_EXIT` events with accumulated dwell time, automatic compound-part deduplication, and multi-actor support.
 - **Verification**: New `afterlight.trigger` CTest suite passes.
+
+## 25. Area-of-Effect Physics: Occluded Explosions, Gravity Wells and Vortex Fields
+
+Added `engine/src/physics/physics_forces.c` and declarations in `engine/include/afterlight/physics.h`:
+
+- **Radial explosions (`af_physics_apply_explosion`)**: Applies quadratic-falloff radial impulses and upward lift to dynamic bodies within radius, with optional `af_scene_raycast` blast-wall occlusion.
+- **Gravity wells (`af_physics_apply_gravity_well`)**: Mass-scaled attractive/repulsive radial force fields.
+- **Vortex fields (`af_physics_apply_vortex`)**: Axis-aligned tangential swirl + inward pull + vertical lift force fields.
+- **Verification**: New `afterlight.physics_forces` CTest suite passes.
