@@ -372,3 +372,8 @@ Added `engine/include/afterlight/texture_gen.h` and `engine/src/assets/texture_g
 
 - Added [hash.h](../engine/include/afterlight/hash.h) and [hash.c](../engine/src/core/hash.c) implementing self-contained FIPS 180-4 SHA-256 (streaming `af_sha256_init/update/final`, one-shot `af_sha256`, file digest `af_sha256_file`, lowercase hex formatting, and constant-time equality), IEEE 802.3 CRC32 (`af_crc32`, `af_crc32_update`), and 64-bit FNV-1a (`af_fnv1a_64`, `af_fnv1a_64_str`).
 - Added automated test coverage in [hash.c](../tests/core/hash.c) (`afterlight.hash`) verifying official NIST SHA-256 vectors, irregular chunk streaming, file hashing, the IEEE 802.3 `"123456789"` CRC32 check value, and FNV-1a-64 reference vectors.
+
+## 46. Thread-Safe Structured Ring-Buffer Logger & Diagnostics
+
+- Added [log.h](../engine/include/afterlight/log.h) and [log.c](../engine/src/core/log.c) providing a mutex-synchronized (`SDL_Mutex`) structured logger with `TRACE`/`DEBUG`/`INFO`/`WARN`/`ERROR` severities, custom sink callbacks, category tags, monotonic sequence IDs, per-level counters, and a bounded in-memory ring buffer queryable in chronological order (`af_logger_snapshot`) for editor/debug consoles.
+- Added automated test coverage in [log.c](../tests/core/log.c) (`afterlight.log`) verifying minimum-level filtering, ring-buffer wrap-around ordering, category/severity snapshot filtering, sink callbacks, and 4-thread concurrent logging integrity.
